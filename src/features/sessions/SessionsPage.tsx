@@ -35,19 +35,26 @@ const MODE = {
   homework: { label: 'Tarea', icon: Home },
 } as const
 
-export function SessionsPage() {
+/**
+ * Sesiones de YaguarQuiz. Con subjectId muestra solo las tareas y exámenes de ese curso
+ * (pantalla «Trabajos y tareas» del menú Curso).
+ */
+export function SessionsPage({ subjectId }: { subjectId?: string } = {}) {
   const sessions = useSessions()
   const [pick, setPick] = useState(false)
   const [now] = useState(() => Date.now())
-  const active = (sessions.data ?? []).filter((s) => stateOf(s, now).open)
-  const done = (sessions.data ?? []).filter((s) => !stateOf(s, now).open)
+  const rows = (sessions.data ?? []).filter((s) => !subjectId || (s.subject_id === subjectId && s.mode !== 'live'))
+  const active = rows.filter((s) => stateOf(s, now).open)
+  const done = rows.filter((s) => !stateOf(s, now).open)
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-black">Sesiones</h1>
-          <p className="text-ink-soft">Partidas en vivo, exámenes programados y tareas.</p>
+          <h1 className="font-display text-3xl font-black">{subjectId ? 'Trabajos y tareas' : 'En vivo y sesiones'}</h1>
+          <p className="text-ink-soft">
+            {subjectId ? 'Tareas y exámenes asignados a este curso: abiertos, programados y cerrados.' : 'Partidas en vivo, exámenes programados y tareas de todos sus cursos.'}
+          </p>
         </div>
         <Button variant="success" size="lg" onClick={() => setPick(true)}>
           <Rocket className="size-5" /> Nueva sesión
@@ -59,7 +66,7 @@ export function SessionsPage() {
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
         </div>
-      ) : !sessions.data?.length ? (
+      ) : !rows.length ? (
         <SolidCard className="p-8">
           <EmptyState
             icon={<Radio className="size-8" />}
@@ -89,7 +96,7 @@ export function SessionsPage() {
           {done.length > 0 && (
             <section className="flex flex-col gap-3">
               <h2 className="font-display text-xl font-bold">Terminadas y cerradas</h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {done.map((s) => (
                   <SessionCard key={s.id} s={s} now={now} />
                 ))}
@@ -138,7 +145,7 @@ function SessionCard({ s, now }: { s: SessionListRow; now: number }) {
             {s.scheduled_start ? fmtDateTime(s.scheduled_start) : fmtDateTime(s.created_at)} → {s.scheduled_end ? fmtDateTime(s.scheduled_end) : 'sin cierre'}
           </p>
         )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
           <DeleteSessionButton s={s} />
           <Link to={`/host/${s.id}`}>
             <Button size="sm" variant={open ? 'primary' : 'secondary'}>

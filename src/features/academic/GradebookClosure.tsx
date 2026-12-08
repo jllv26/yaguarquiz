@@ -17,11 +17,11 @@ export function useGradebookClosure(subjectId: string) {
  * Franja de la libreta para cerrarla al emitir el acta o reabrirla con un motivo.
  * Cerrada: el servidor rechaza cualquier cambio de notas, asistencia o licencias.
  */
-export function GradebookClosure({ subjectId }: { subjectId: string }) {
+export function GradebookClosure({ subjectId, mode = 'banner' }: { subjectId: string; mode?: 'banner' | 'button' }) {
   const st = useGradebookClosure(subjectId)
   const qc = useQueryClient()
   const toast = useToast()
-  const [mode, setMode] = useState<'close' | 'reopen' | null>(null)
+  const [action, setMode] = useState<'close' | 'reopen' | null>(null)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const closedAt = st.data?.closed_at ?? null
@@ -29,12 +29,12 @@ export function GradebookClosure({ subjectId }: { subjectId: string }) {
   async function apply() {
     setBusy(true)
     try {
-      await setGradebookClosed(subjectId, mode === 'close', mode === 'reopen' ? reason : undefined)
+      await setGradebookClosed(subjectId, action === 'close', action === 'reopen' ? reason : undefined)
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['gradebook-status', subjectId] }),
         qc.invalidateQueries({ queryKey: ['gradebook', subjectId] }),
       ])
-      toast.success(mode === 'close' ? 'Libreta cerrada' : 'Libreta reabierta', mode === 'close' ? 'Ya no se pueden cambiar notas ni asistencia.' : 'Recuerde cerrarla otra vez al corregir.')
+      toast.success(action === 'close' ? 'Libreta cerrada' : 'Libreta reabierta', action === 'close' ? 'Ya no se pueden cambiar notas ni asistencia.' : 'Recuerde cerrarla otra vez al corregir.')
       setMode(null)
       setReason('')
     } catch (e) {
@@ -45,6 +45,8 @@ export function GradebookClosure({ subjectId }: { subjectId: string }) {
   }
 
   if (st.isLoading || st.data === null) return null
+  if (mode === 'banner' && !closedAt) return null
+  if (mode === 'button' && closedAt) return null
   return (
     <>
       {closedAt ? (
@@ -57,31 +59,29 @@ export function GradebookClosure({ subjectId }: { subjectId: string }) {
           </Button>
         </div>
       ) : (
-        <div className="flex justify-end">
-          <Button size="sm" variant="secondary" onClick={() => setMode('close')}>
-            <Lock className="size-4" /> Cerrar libreta (acta emitida)
-          </Button>
-        </div>
+        <Button variant="secondary" onClick={() => setMode('close')} title="Al emitir el acta: bloquea cambios de notas y asistencia">
+          <Lock className="size-4" /> Cerrar libreta
+        </Button>
       )}
 
       <Modal
-        open={mode !== null}
+        open={action !== null}
         onClose={() => !busy && setMode(null)}
-        title={mode === 'close' ? 'Cerrar la libreta' : 'Reabrir la libreta'}
-        subtitle={mode === 'close' ? 'Úselo cuando ya entregó el acta de notas.' : 'Quedará registrado el motivo, con fecha y hora.'}
+        title={action === 'close' ? 'Cerrar la libreta' : 'Reabrir la libreta'}
+        subtitle={action === 'close' ? 'Úselo cuando ya entregó el acta de notas.' : 'Quedará registrado el motivo, con fecha y hora.'}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setMode(null)} disabled={busy}>
               Cancelar
             </Button>
-            <Button onClick={() => void apply()} disabled={busy || (mode === 'reopen' && reason.trim().length < 10)}>
-              {mode === 'close' ? 'Cerrar libreta' : 'Reabrir'}
+            <Button onClick={() => void apply()} disabled={busy || (action === 'reopen' && reason.trim().length < 10)}>
+              {action === 'close' ? 'Cerrar libreta' : 'Reabrir'}
             </Button>
           </div>
         }
       >
-        {mode === 'close' ? (
+        {action === 'close' ? (
           <p className="text-sm text-ink-soft">
             Mientras esté cerrada, nadie podrá cambiar notas, detalles, asistencia ni licencias de esta asignatura, ni por error. Podrá reabrirla
             más adelante escribiendo el motivo (por ejemplo, un reclamo aceptado).

@@ -93,16 +93,25 @@ function Book({ data }: { data: GbData }) {
     <div className="flex flex-col gap-4">
       <GradebookClosure subjectId={data.subject.id} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex max-w-3xl items-start gap-2 text-sm text-ink-soft">
-          <Info className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Cada celda muestra el <strong>aporte</strong> = (nota / 100) × peso. Varias actividades en la misma categoría se promedian; si una actividad ya cerró y el estudiante no
-            participó, cuenta 0. Las categorías manuales se escriben aquí directamente, en puntos de la categoría (por ejemplo Exposiciones sobre 5, Proyecto final sobre 10).
-          </span>
-        </p>
-        <Button variant="success" onClick={() => void exportExcel()}>
-          <Download className="size-4" /> Excel
-        </Button>
+        <div className="inline-flex flex-wrap rounded-lg border border-line bg-surface-2 p-0.5" role="radiogroup" aria-label="Parcial que se muestra">
+          {[...terms, 'all' as const].map((t) => (
+            <button
+              key={String(t)}
+              role="radio"
+              aria-checked={current === t}
+              onClick={() => setView(t)}
+              className={cn('rounded-md px-3 py-1.5 text-sm font-medium transition-colors', current === t ? 'bg-uap-blue text-white shadow-sm' : 'text-ink-soft hover:text-ink')}
+            >
+              {t === 'all' ? 'Todos los parciales' : TERM_LABEL(t)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <GradebookClosure subjectId={data.subject.id} mode="button" />
+          <Button variant="secondary" onClick={() => void exportExcel()}>
+            <Download className="size-4" /> Excel
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -112,20 +121,13 @@ function Book({ data }: { data: GbData }) {
         <Mini label="Promedio final" value={rows.length ? Math.round((rows.reduce((a, r) => a + r.final, 0) / rows.length) * 10) / 10 : '—'} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Parcial que se muestra">
-        <span className="text-sm font-semibold text-ink-soft">Ver:</span>
-        {[...terms, 'all' as const].map((t) => (
-          <button
-            key={String(t)}
-            role="radio"
-            aria-checked={current === t}
-            onClick={() => setView(t)}
-            className={cn('rounded-xl border-2 px-3 py-1 text-sm font-bold', current === t ? 'border-uap-green bg-uap-green/15' : 'border-line bg-surface hover:border-uap-gold')}
-          >
-            {t === 'all' ? 'Todos los parciales' : TERM_LABEL(t)}
-          </button>
-        ))}
-      </div>
+      <details className="text-sm text-ink-soft">
+        <summary className="flex cursor-pointer items-center gap-1.5 font-medium"><Info className="size-4" /> ¿Cómo se calcula?</summary>
+        <p className="mt-1.5 max-w-3xl">
+          Cada celda muestra el <strong>aporte</strong> = (nota / 100) × peso. Varias actividades en la misma categoría se promedian; si una actividad ya cerró y el
+          estudiante no participó, cuenta 0. Los rubros con detalles suman sus detalles; los rubros manuales se escriben aquí, en puntos del rubro. La nota final no pasa de 100.
+        </p>
+      </details>
 
       <SolidCard className="overflow-hidden">
         <div className="max-h-[70vh] overflow-auto">

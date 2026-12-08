@@ -26,6 +26,9 @@ def q(sql, a=()):
 
 
 def call(fn, args, teacher=True):
+    # 0028: una actividad no puede estar asignada dos veces a la vez; se cierran las anteriores
+    if fn == 'create_session' and (args.get('p_settings') or {}).get('mode') in ('exam', 'homework'):
+        q("update public.sessions set status = 'finished' where quiz_id = %s and mode in ('exam', 'homework')", [args['p_quiz']])
     with db.cursor() as c:
         c.execute('set role authenticated' if teacher else 'set role anon')
         c.execute("select set_config('request.jwt.claim.sub', %s, false)", [UID if teacher else ''])
@@ -47,7 +50,7 @@ acts = q("""select distinct on (settings->'activity'->>'type') id::text, setting
 
 # Sesiones: en vivo (sala), examen con estudiantes (monitor), reporte terminado
 live = call('create_session', {'p_quiz': normal_quiz, 'p_subject': subj, 'p_settings': {'identification': 'roster'}})
-exam = call('create_session', {'p_quiz': big_exam, 'p_subject': subj, 'p_settings': {'mode': 'exam', 'pick_count': 35, 'time_limit_min': 50, 'focus_mode': False}})
+exam = call('create_session', {'p_quiz': big_exam, 'p_subject': subj, 'p_settings': {'mode': 'exam', 'pick_count': 35 if big_exam != normal_quiz else 4, 'time_limit_min': 50, 'focus_mode': False}})
 for k, st in enumerate(studs[:3]):
     j = call('join_session', {'p_pin': exam['pin'], 'p_code': st[1], 'p_ci': st[2][-3:], 'p_nickname': None, 'p_avatar': {}, 'p_device': f'aud-{k}'}, teacher=False)
     call('start_attempt', {'p_token': j['token']}, teacher=False)
@@ -68,7 +71,12 @@ sess = {'access_token': 'x.e30.y', 'refresh_token': 'r', 'expires_in': 3600, 'ex
         'user': {'id': UID, 'email': 'docente@ejemplo.bo', 'aud': 'authenticated', 'role': 'authenticated', 'app_metadata': {}, 'user_metadata': {}, 'created_at': '2026-11-17T00:00:00Z'}}
 act_ids = {t: i for i, t, _ in acts}
 TEACHER = [
-    ('Panel', '#/admin'), ('Asignaturas', '#/admin/asignaturas'), ('Asignatura', f'#/admin/asignaturas/{subj}'),
+    ('Resumen', '#/admin'), ('Asignaturas', '#/admin/asignaturas'),
+    ('Curso: estudiantes', '#/admin/curso/estudiantes'), ('Curso: asistencia', '#/admin/curso/asistencia'),
+    ('Curso: libreta', '#/admin/curso/calificaciones'), ('Curso: estructura', '#/admin/curso/calificaciones?vista=estructura'),
+    ('Curso: tareas', '#/admin/curso/tareas'), ('Curso: licencias', '#/admin/curso/licencias'),
+    ('Curso: ajustes', '#/admin/curso/ajustes'), ('Curso: horario', '#/admin/curso/ajustes?vista=horario'),
+    ('Acta', f'#/acta/{subj}'), ('Privacidad', '#/privacidad'),
     ('Estudiantes', '#/admin/estudiantes'), ('Evaluaciones', '#/admin/evaluaciones'), ('Editor de evaluación (131 preguntas)', f'#/admin/evaluaciones/{big_exam}'),
     ('Actividades', '#/admin/actividades'),
     *[(f'Editor de actividad: {t}', f'#/admin/actividades/{i}') for t, i in act_ids.items()],

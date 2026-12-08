@@ -200,6 +200,7 @@ export interface SessionListRow {
   status: string
   phase: Phase
   mode: string
+  subject_id: string | null
   created_at: string
   finished_at: string | null
   scheduled_start: string | null
@@ -231,7 +232,7 @@ export function useSessions() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('sessions')
-        .select('id, pin, status, phase, mode, created_at, finished_at, scheduled_start, scheduled_end, identification, quizzes(title), subjects(code, parallel, name, theme_color), participants(count)')
+        .select('id, pin, status, phase, mode, subject_id, created_at, finished_at, scheduled_start, scheduled_end, identification, quizzes(title), subjects(code, parallel, name, theme_color), participants(count)')
         .order('created_at', { ascending: false })
         .limit(100)
       if (error) throw new Error(friendlyError(error.message))
