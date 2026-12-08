@@ -1,0 +1,81 @@
+name: Respaldo semanal cifrado
+
+# Copia completa de la base de datos (notas, asistencia, estudiantes, evaluaciones) cada domingo.
+# El archivo se CIFRA con una contraseña que solo conoce el docente, porque este repositorio es público:
+# sin esa contraseña el respaldo no se puede abrir. Se guarda 90 días en la pestaña Actions → Respaldo.
+#
+# Requiere dos secretos del repositorio (Settings → Secrets and variables → Actions → New repository secret):
+#   SUPABASE_DB_URL    cadena de conexión «Session pooler» de Supabase (Connect → Session pooler → URI),
+#                      con la contraseña de la base de datos puesta en lugar de [YOUR-PASSWORD]
+#   BACKUP_PASSPHRASE  una frase larga que usted elija y guarde en un lugar seguro (sin ella no se recupera nada)
+#
+# Para abrir un respaldo: descargue el .zip, extraiga el .gpg y ejecute
+#   gpg --decrypt yaguar-uap-AAAA-MM-DD.tar.gz.gpg > respaldo.tar.gz
+on:
+  schedule:
+    - cron: '41 7 * * 0' # domingo, 03:41 hora de Bolivia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Revisar que los secretos existan
+        id: check
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PASS" ]; then
+            echo "::warning::Faltan los secretos SUPABASE_DB_URL y/o BACKUP_PASSPHRASE: no se hizo el respaldo."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar pg_dump 17
+        if: steps.check.outputs.ok == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          /usr/lib/postgresql/17/bin/pg_dump --version
+
+      - name: Copiar y cifrar
+        if: steps.check.outputs.ok == 'true'
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          D=$(date -u +%Y-%m-%d)
+          mkdir -p "$RUNNER_TEMP/r" && cd "$RUNNER_TEMP/r"
+          PGD=/usr/lib/postgresql/17/bin/pg_dump
+          # 1) todo el esquema public (tablas, funciones y datos)
+          $PGD "$DB" --schema=public --no-owner --no-privileges --format=custom --file=public.dump
+          # 2) las cuentas de acceso del docente (para poder restaurar sin volver a crearlas)
+          $PGD "$DB" --data-only --table=auth.users --table=auth.identities --no-owner --format=custom --file=auth.dump
+          # 3) un resumen legible para comprobar que el respaldo trae datos
+          psql_bin=/usr/lib/postgresql/17/bin/psql
+          $psql_bin "$DB" -At -c "select 'estudiantes', count(*) from public.students union all select 'notas de detalles', count(*) from public.detail_scores union all select 'asistencia', count(*) from public.attendance_records union all select 'evaluaciones', count(*) from public.quizzes" > resumen.txt
+          cat resumen.txt
+          tar czf "yaguar-uap-$D.tar.gz" public.dump auth.dump resumen.txt
+          echo "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "$GITHUB_WORKSPACE/yaguar-uap-$D.tar.gz.gpg" "yaguar-uap-$D.tar.gz"
+          rm -f public.dump auth.dump "yaguar-uap-$D.tar.gz"
+          ls -lh "$GITHUB_WORKSPACE"/*.gpg
+          echo "FECHA=$D" >> "$GITHUB_ENV"
+
+      - name: Guardar el respaldo (90 días)
+        if: steps.check.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-${{ env.FECHA }}
+          path: yaguar-uap-*.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error

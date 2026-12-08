@@ -158,6 +158,7 @@ export const PLAY_ERRORS: Record<string, string> = {
   started: 'La sesión ya empezó y el docente no permite entrar tarde.',
   not_enrolled: 'Ese RU no está inscrito en esta asignatura. Revisa el número o avisa al docente.',
   ci: 'Los últimos 3 dígitos del CI no coinciden.',
+  locked: 'Demasiados intentos con el CI equivocado. Espera 15 minutos o pide a tu docente que te desbloquee.',
   other_device: 'Tu RU ya está abierto en otro equipo. Avisa a tu docente: con un toque te autoriza el cambio y vuelves a entrar aquí. Tu avance no se pierde.',
   kicked: 'El docente te retiró de esta sesión.',
   nickname_length: 'El apodo debe tener entre 2 y 20 letras.',

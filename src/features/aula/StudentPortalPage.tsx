@@ -28,6 +28,7 @@ const ERR: Record<string, string> = {
   code: 'No encontramos esa aula. Revisa el código (por ejemplo ICOM261).',
   ru: 'Ese RU no está inscrito en esta asignatura. Revísalo o consulta a tu docente.',
   ci: 'Los 3 dígitos del CI no coinciden. Revísalos.',
+  locked: 'Demasiados intentos con el CI equivocado. Espera 15 minutos o pide a tu docente que te desbloquee.',
 }
 
 const fmt = (iso: string | null) =>
@@ -65,7 +66,7 @@ export function StudentPortalPage() {
         if (!res.ok) {
           setError(ERR[res.error] ?? 'No se pudo entrar.')
           if (res.error === 'code') setScreen({ kind: 'code' })
-          else if (res.error === 'ci') setScreen((s) => (s.kind === 'ci' ? s : { kind: 'ru', subject: '' }))
+          else if (res.error === 'ci' || res.error === 'locked') setScreen((s) => (s.kind === 'ci' ? s : { kind: 'ru', subject: '' }))
           else {
             savePortalLogin(null)
             setScreen((s) => (s.kind === 'ru' ? s : { kind: 'ru', subject: '' }))
@@ -193,6 +194,9 @@ export function StudentPortalPage() {
         )}
 
         {screen.kind === 'list' && <PortalList data={screen.data} login={{ ru, ci }} busy={busy} error={error} onOpen={open} onLogout={logout} onRefresh={() => void lookup(screen.data.code, ru, ci, true)} />}
+        <p className="mt-6 text-center text-xs text-ink-soft">
+          <Link to="/privacidad" className="underline">Tus datos y tu privacidad</Link>
+        </p>
       </main>
     </div>
   )

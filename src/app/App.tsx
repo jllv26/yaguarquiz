@@ -6,6 +6,7 @@ import { ConfirmProvider } from '../components/ui/Confirm'
 import { ToastProvider } from '../components/ui/Toast'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { HomePage } from '../features/home/HomePage'
+import { ErrorBoundary } from './ErrorBoundary'
 import { UiSounds } from './UiSounds'
 
 /**
@@ -16,6 +17,7 @@ import { UiSounds } from './UiSounds'
 const StudentPortalPage = lazy(() => import('../features/aula/StudentPortalPage').then((m) => ({ default: m.StudentPortalPage })))
 const PlayPage = lazy(() => import('../features/play/PlayPage').then((m) => ({ default: m.PlayPage })))
 const LoginPage = lazy(() => import('../features/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
+const PrivacyPage = lazy(() => import('../features/home/PrivacyPage').then((m) => ({ default: m.PrivacyPage })))
 const HelpPage = lazy(() => import('../features/home/HelpPage').then((m) => ({ default: m.HelpPage })))
 const NotFound = lazy(() => import('../features/home/NotFound').then((m) => ({ default: m.NotFound })))
 const AcademicPage = lazy(() => import('../features/academic/AcademicPage').then((m) => ({ default: m.AcademicPage })))
@@ -51,6 +53,7 @@ export function App() {
       <AuthProvider>
         <HashRouter>
           <UiSounds />
+          <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -60,6 +63,7 @@ export function App() {
             <Route path="/expo/:pin" element={<PresentationPlayPage />} />
             <Route path="/expo-host/:id" element={<PresentationHostPage />} />
             <Route path="/ayuda" element={<HelpPage />} />
+            <Route path="/privacidad" element={<PrivacyPage />} />
             <Route path="/diseno" element={<DesignPage />} />
             <Route path="/admin/login" element={<LoginPage />} />
             <Route path="/host/:id" element={<HostPage />} />
@@ -84,6 +88,7 @@ export function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
+          </ErrorBoundary>
         </HashRouter>
       </AuthProvider>
       </ConfirmProvider>

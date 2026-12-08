@@ -12,6 +12,7 @@ import { fmtDay as fmtDate } from '../../lib/dates'
 import { buildWorkbook, downloadBlob, headerCell, titleCell } from '../../lib/excel'
 import { computeGradebook, type GbData, type GbItem } from '../../lib/gradebook'
 import { TERM_LABEL } from './gradingDefaults'
+import { GradebookClosure } from './GradebookClosure'
 
 const fmt = (n: number | null) => (n === null ? '' : String(Math.round(n * 100) / 100).replace('.', ','))
 
@@ -90,6 +91,7 @@ function Book({ data }: { data: GbData }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <GradebookClosure subjectId={data.subject.id} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="flex max-w-3xl items-start gap-2 text-sm text-ink-soft">
           <Info className="mt-0.5 size-4 shrink-0" />

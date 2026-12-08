@@ -62,7 +62,7 @@ export function JoinFlow({ pin, info, onJoined }: { pin: string; info: Info; onJ
       const r = await joinSession({ pin, code: roster ? code : undefined, ci: roster ? ci : undefined, nickname: roster ? undefined : nickname, avatar, device: deviceId() })
       if (!r.ok) {
         setError(PLAY_ERRORS[r.error] ?? 'No se pudo entrar.')
-        if (r.error === 'ci') setStep('confirm')
+        if (r.error === 'ci' || r.error === 'locked') setStep('confirm')
         if (r.error.startsWith('nickname')) setStep('nickname')
         return
       }

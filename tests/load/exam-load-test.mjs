@@ -21,6 +21,18 @@ async function client(role, sub = '') {
   return c
 }
 const rpc = async (c, fn, args) => (await c.query(`select public.${fn}(${args.map((_, i) => `$${i + 1}`).join(',')}) as r`, args)).rows[0].r
+
+// 0028 no deja asignar dos veces la misma actividad abierta en una asignatura: para probar varias
+// asignaciones a la vez, se usa una copia de la actividad.
+async function assign(args) {
+  try {
+    return await rpc(host, 'create_session', args)
+  } catch (e) {
+    if (e.code !== '23505') throw e
+    const copy = await rpc(host, 'duplicate_quiz', [args[0]])
+    return rpc(host, 'create_session', [copy, ...args.slice(1)])
+  }
+}
 const until = async (t) => {
   const ms = t - Date.now()
   if (ms > 0) await sleep(ms)
@@ -64,7 +76,7 @@ console.log(`\n▶ Examen programado: abre en 3 s, 30 s por estudiante, cierra a
 const t0 = Date.now()
 const opensAt = new Date(t0 + 3000)
 const closesAt = new Date(t0 + 63000)
-const ex = await rpc(host, 'create_session', [quiz.id, quiz.subject_id, JSON.stringify({
+const ex = await assign([quiz.id, quiz.subject_id, JSON.stringify({
   mode: 'exam', identification: 'roster', require_ci: true, opens_at: opensAt.toISOString(), closes_at: closesAt.toISOString(),
   time_limit_min: 0.5, max_attempts: 1, pick_count: 4, shuffle_questions: true, shuffle_options: true,
   show_correct: 'after_close', show_grade: true, focus_mode: true, lock_after: 3,
@@ -72,7 +84,7 @@ const ex = await rpc(host, 'create_session', [quiz.id, quiz.subject_id, JSON.str
 check(ex.mode === 'exam', `examen creado con PIN ${ex.pin}`)
 let bad = null
 try {
-  await rpc(host, 'create_session', [quiz.id, quiz.subject_id, JSON.stringify({ mode: 'exam', identification: 'nickname' })])
+  await assign([quiz.id, quiz.subject_id, JSON.stringify({ mode: 'exam', identification: 'nickname' })])
 } catch (e) {
   bad = e.message
 }
@@ -190,7 +202,7 @@ check((await rpc(studs[44].c, 'join_session', [ex.pin, 'EX-045', '045', null, '{
 
 // ---------------------------------------------------------------- tarea / práctica
 console.log('\n▶ Tarea con retroalimentación inmediata y 3 intentos')
-const hw = await rpc(host, 'create_session', [quiz.id, quiz.subject_id, JSON.stringify({
+const hw = await assign([quiz.id, quiz.subject_id, JSON.stringify({
   mode: 'homework', identification: 'roster', closes_at: new Date(Date.now() + 7 * 86400000).toISOString(),
   max_attempts: 3, show_correct: 'each', shuffle_questions: false,
 })])
@@ -227,7 +239,8 @@ try {
 }
 check(deniedOther, 'otro docente no puede ver el monitor')
 
-// close_now manual
+// close_now manual (antes se cierran las asignaciones anteriores de esta actividad, como haría el docente)
+await admin.query(`update public.sessions set status = 'finished' where quiz_id = $1 and mode in ('homework', 'exam')`, [quiz.id])
 const ex2 = await rpc(host, 'create_session', [quiz.id, quiz.subject_id, JSON.stringify({ mode: 'exam', time_limit_min: 40 })])
 const e2 = await client('anon')
 const j2 = await rpc(e2, 'join_session', [ex2.pin, 'EX-020', null, null, '{}', 'x'])
