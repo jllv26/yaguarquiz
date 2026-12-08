@@ -1,6 +1,6 @@
 {
-  "name": "YaguarQuiz UAP",
-  "short_name": "YaguarQuiz",
+  "name": "Yaguar UAP",
+  "short_name": "Yaguar UAP",
   "description": "¡Demuestra tu garra! Evaluaciones gamificadas de la Universidad Amazónica de Pando",
   "lang": "es-BO",
   "start_url": "./",

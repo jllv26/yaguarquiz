@@ -9,11 +9,20 @@ import { cn } from '../../lib/cn'
 import type { GradingItem, GradingSource } from '../../types/db'
 import { DEFAULT_GRADING_PLAN, TERM_LABEL } from './gradingDefaults'
 
+type Kind = NonNullable<GradingItem['kind']>
+const KINDS: { id: Kind; label: string; cls: string }[] = [
+  { id: 'activity', label: 'Actividad', cls: 'bg-uap-blue/10 text-uap-blue dark:text-game-electric' },
+  { id: 'attendance', label: 'Asistencia', cls: 'bg-[#0f766e]/12 text-[#0f766e] dark:text-game-turquesa' },
+  { id: 'extra', label: 'Extra', cls: 'bg-uap-gold/20 text-[#8a6416] dark:text-uap-gold-300' },
+]
+
 interface Row {
   key: string
   category: string
   source: GradingSource
+  kind: Kind
   weights: Record<number, string> // term -> texto del input ('' = no aplica)
+  ids: Record<number, string> // term -> id del rubro guardado (renombrar no pierde notas)
 }
 
 let rowSeq = 0
@@ -27,10 +36,11 @@ function toRows(items: GradingItem[]): { rows: Row[]; terms: number[] } {
     terms.add(it.term)
     let r = rows.find((x) => x.category === it.category)
     if (!r) {
-      r = { key: newKey(), category: it.category, source: it.source, weights: {} }
+      r = { key: newKey(), category: it.category, source: it.source, kind: it.kind ?? (/^asistencia/i.test(it.category) ? 'attendance' : 'activity'), weights: {}, ids: {} }
       rows.push(r)
     }
     r.weights[it.term] = String(it.weight)
+    if (it.id) r.ids[it.term] = it.id
   }
   return { rows, terms: [...terms].sort((a, b) => a - b) }
 }
@@ -40,6 +50,7 @@ const num = (s: string | undefined) => {
   return Number.isFinite(n) && String(s ?? '').trim() !== '' ? n : 0
 }
 const fmt = (n: number) => (Math.round(n * 100) / 100).toLocaleString('es-BO')
+// (los rubros «Extra» se guardan con su peso, pero no cuentan para la suma de 100)
 
 export function GradingTab({ subjectId }: { subjectId: string }) {
   const plan = useGradingPlan(subjectId)
@@ -66,7 +77,8 @@ function GradingEditor({
   const [pass, setPass] = useState(String(initialPass))
   const [dirty, setDirty] = useState(!hasPlan)
 
-  const termTotals = useMemo(() => terms.map((t) => rows.reduce((s, r) => s + num(r.weights[t]), 0)), [rows, terms])
+  const termTotals = useMemo(() => terms.map((t) => rows.reduce((s, r) => s + (r.kind === 'extra' ? 0 : num(r.weights[t])), 0)), [rows, terms])
+  const extras = rows.reduce((s, r) => s + (r.kind === 'extra' ? terms.reduce((a, t) => a + num(r.weights[t]), 0) : 0), 0)
   const total = termTotals.reduce((a, b) => a + b, 0)
   const ok = Math.abs(total - 100) < 0.001
   const sistema = rows.reduce((s, r) => s + (r.source === 'yaguarquiz' ? terms.reduce((a, t) => a + num(r.weights[t]), 0) : 0), 0)
@@ -92,7 +104,7 @@ function GradingEditor({
     rows.forEach((r) =>
       terms.forEach((t) => {
         const raw = r.weights[t]
-        if (raw !== undefined && raw.trim() !== '') items.push({ term: t, category: r.category.trim(), weight: num(raw), source: r.source })
+        if (raw !== undefined && raw.trim() !== '') items.push({ id: r.ids[t], term: t, category: r.category.trim(), weight: num(raw), source: r.source, kind: r.kind })
       }),
     )
     try {
@@ -137,6 +149,7 @@ function GradingEditor({
             <thead>
               <tr className="bg-uap-blue text-white dark:bg-uap-blue-700">
                 <th className="min-w-60 px-4 py-3 text-left font-display">Categoría</th>
+                <th className="px-2 py-3 text-center font-display">Tipo</th>
                 <th className="px-2 py-3 text-center font-display">Se califica en</th>
                 {terms.map((t, i) => (
                   <th key={t} className="px-2 py-3 text-center font-display">
@@ -170,6 +183,19 @@ function GradingEditor({
                       className="w-full rounded-xl border border-transparent bg-transparent px-2 py-1.5 font-semibold outline-none hover:border-line focus:border-uap-blue"
                       aria-label="Nombre de la categoría"
                     />
+                  </td>
+                  <td className="px-2 py-2 text-center">
+                    <button
+                      onClick={() =>
+                        update((rs) =>
+                          rs.map((x) => (x.key === r.key ? { ...x, kind: KINDS[(KINDS.findIndex((k) => k.id === x.kind) + 1) % KINDS.length].id } : x)),
+                        )
+                      }
+                      className={cn('rounded-full px-3 py-1 text-xs font-bold', KINDS.find((k) => k.id === r.kind)?.cls)}
+                      title="Clic para cambiar: Actividad → Asistencia → Extra (los puntos extra no entran en los 100)"
+                    >
+                      {KINDS.find((k) => k.id === r.kind)?.label}
+                    </button>
                   </td>
                   <td className="px-2 py-2 text-center">
                     <button
@@ -215,9 +241,9 @@ function GradingEditor({
             </tbody>
             <tfoot>
               <tr className="bg-ink/[0.04] font-display font-black">
-                <td className="px-4 py-3" colSpan={2}>
+                <td className="px-4 py-3" colSpan={3}>
                   <button
-                    onClick={() => update((rs) => [...rs, { key: newKey(), category: 'Nueva categoría', source: 'yaguarquiz', weights: {} }])}
+                    onClick={() => update((rs) => [...rs, { key: newKey(), category: 'Nueva categoría', source: 'yaguarquiz', kind: 'activity', weights: {}, ids: {} }])}
                     className="flex items-center gap-1 text-sm font-semibold text-uap-green dark:text-game-selva"
                   >
                     <Plus className="size-4" /> Agregar categoría
@@ -242,6 +268,11 @@ function GradingEditor({
             {fmt(total)}
           </p>
           <p className="text-sm text-ink-soft">{termTotals.map((v) => fmt(v)).join(' + ')}</p>
+          {extras > 0 && (
+            <p className="mt-1 text-xs font-semibold text-[#8a6416] dark:text-uap-gold-300">
+              + {fmt(extras)} pts extra (la nota final no pasa de 100)
+            </p>
+          )}
           <p className={cn('mt-2 flex items-center justify-center gap-1 text-sm font-semibold', ok ? 'text-uap-green dark:text-game-selva' : 'text-uap-red dark:text-game-coral')}>
             {ok ? <CheckCircle2 className="size-4" /> : <TriangleAlert className="size-4" />}
             {ok ? 'Suma exactamente 100' : `Debe sumar 100 (faltan ${fmt(100 - total)})`}

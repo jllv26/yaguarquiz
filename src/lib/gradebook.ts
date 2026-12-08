@@ -7,6 +7,9 @@
  *   - Si una actividad ya cerró y el estudiante no participó, cuenta 0 en ese promedio.
  *   - Las categorías manuales (asistencia, exposiciones, proyecto…) usan la nota que escribe el docente.
  *   - Una categoría sin actividades ni nota todavía queda "pendiente" (no suma).
+ *   - Detalles (Yaguar UAP): cada detalle se califica en puntos (0..máximo) y cuenta como una actividad más
+ *     (puntos ÷ máximo × 100). «No presentó» = 0; «Justificado» no cuenta; sin nota y ya cerrado/vencido = 0.
+ *   - Rubros «extra»: suman al parcial, pero no entran en el máximo del parcial; la nota final nunca pasa del máximo (100).
  */
 export interface GbItem {
   id: string
@@ -14,6 +17,32 @@ export interface GbItem {
   category: string
   weight: number
   source: 'yaguarquiz' | 'manual'
+  /** activity (por defecto) · attendance · extra */
+  kind?: 'activity' | 'attendance' | 'extra'
+}
+export interface GbDetail {
+  id: string
+  item_id: string
+  title: string
+  max_points: number
+  due_at: string | null
+  closed: boolean
+  allow_submission?: boolean
+  description?: string | null
+  sort_order?: number
+}
+export interface GbDetailScore {
+  detail_id: string
+  student_id: string
+  points: number | null
+  status: 'graded' | 'missing' | 'excused'
+  feedback?: string | null
+}
+export interface GbTerm {
+  term: number
+  name: string | null
+  starts_on: string | null
+  ends_on: string | null
 }
 export interface GbData {
   subject: { id: string; code: string; parallel: string; name: string; career: string | null; period: string | null }
@@ -22,6 +51,13 @@ export interface GbData {
   sessions: { id: string; mode: string; title: string; date: string; grading_item_id: string | null; done: boolean }[]
   grades: { session_id: string; student_id: string; grade: number | null }[]
   manual: { item_id: string; student_id: string; score: number }[]
+  /** Yaguar UAP (0035): tipo de cada rubro, parciales, detalles y sus notas */
+  item_meta?: { id: string; kind: GbItem['kind']; description?: string | null }[]
+  terms?: GbTerm[]
+  details?: GbDetail[]
+  detail_scores?: GbDetailScore[]
+  /** asistencia por parcial (0036): clases tomadas y asistidas (presente, atraso o licencia) */
+  attendance?: { term: number; student_id: string; held: number; attended: number }[]
 }
 export interface GbCell {
   /** promedio sobre 100 (null = pendiente) */
@@ -30,12 +66,18 @@ export interface GbCell {
   contribution: number | null
   /** nota de cada actividad (solo categorías de YaguarQuiz) */
   parts: { session_id: string; grade: number | null }[]
+  /** asistencia del parcial (solo rubros de asistencia) */
+  attendance?: { held: number; attended: number; grade: number } | null
+  /** nota de cada detalle sobre 100 (null = todavía sin nota) */
+  details: { detail_id: string; grade: number | null; points: number | null; status: GbDetailScore['status'] | null }[]
 }
 export interface GbRow {
   student: GbData['students'][number]
   cells: Record<string, GbCell>
   termTotals: Record<number, number>
   final: number
+  /** suma antes del tope (con puntos extra puede pasar del máximo) */
+  raw: number
   /** nota final redondeada al entero (como en la libreta oficial) */
   finalRounded: number
   pending: number
@@ -43,46 +85,78 @@ export interface GbRow {
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100
+/** redondeo de totales sobre el valor exacto guardado (como el sistema de calificaciones anterior: 62,9349… → 62,93) */
+const t2 = (n: number) => Number(n.toFixed(2))
 
-export function computeGradebook(d: GbData): { rows: GbRow[]; items: GbItem[]; terms: number[]; maxByTerm: Record<number, number> } {
-  const items = [...(d.plan?.items ?? [])].sort((a, b) => a.term - b.term)
+export function computeGradebook(d: GbData, now: Date = new Date()): { rows: GbRow[]; items: GbItem[]; terms: number[]; maxByTerm: Record<number, number> } {
+  const kindOf = new Map((d.item_meta ?? []).map((m) => [m.id, m.kind]))
+  const items = [...(d.plan?.items ?? [])]
+    .map((i) => ({ ...i, kind: i.kind ?? kindOf.get(i.id) ?? 'activity' }))
+    .sort((a, b) => a.term - b.term)
   const terms = [...new Set(items.map((i) => i.term))].sort((a, b) => a - b)
   const maxByTerm: Record<number, number> = {}
-  for (const i of items) maxByTerm[i.term] = r2((maxByTerm[i.term] ?? 0) + Number(i.weight))
+  for (const t of terms) maxByTerm[t] = 0
+  for (const i of items) if (i.kind !== 'extra') maxByTerm[i.term] = r2((maxByTerm[i.term] ?? 0) + Number(i.weight))
   const pass = Number(d.plan?.pass_mark ?? 51)
+  const maxScore = Number(d.plan?.max_score ?? 100)
   const gradeOf = new Map(d.grades.map((g) => [`${g.session_id}|${g.student_id}`, g.grade === null ? null : Number(g.grade)]))
   const manualOf = new Map(d.manual.map((m) => [`${m.item_id}|${m.student_id}`, Number(m.score)]))
+  const details = d.details ?? []
+  const dScore = new Map((d.detail_scores ?? []).map((x) => [`${x.detail_id}|${x.student_id}`, x]))
+  const attOf = new Map((d.attendance ?? []).map((a) => [`${a.term}|${a.student_id}`, a]))
+  const detailDone = (x: GbDetail) => x.closed || (!!x.due_at && new Date(x.due_at) <= now)
 
   const rows = d.students.map((student) => {
     const cells: Record<string, GbCell> = {}
     const termTotals: Record<number, number> = {}
+    const rawTerm: Record<number, number> = {}
     let pending = 0
     for (const it of items) {
-      let score: number | null = null
-      let parts: GbCell['parts'] = []
-      if (it.source === 'manual') {
-        score = manualOf.get(`${it.id}|${student.id}`) ?? null
-      } else {
-        const linked = d.sessions.filter((s) => s.grading_item_id === it.id)
-        parts = linked.map((s) => ({ session_id: s.id, grade: gradeOf.get(`${s.id}|${student.id}`) ?? null }))
-        // cuentan las actividades cerradas (ausente = 0) y las abiertas donde ya tiene nota
-        const counted = linked
-          .map((s) => {
-            const g = gradeOf.get(`${s.id}|${student.id}`)
-            if (g !== undefined && g !== null) return g
-            return s.done ? 0 : null
-          })
-          .filter((g): g is number => g !== null)
-        if (counted.length) score = r2(counted.reduce((a, b) => a + b, 0) / counted.length)
+      const counted: number[] = []
+      const linked = d.sessions.filter((s) => s.grading_item_id === it.id)
+      const parts: GbCell['parts'] = linked.map((s) => ({ session_id: s.id, grade: gradeOf.get(`${s.id}|${student.id}`) ?? null }))
+      // cuentan las actividades cerradas (ausente = 0) y las abiertas donde ya tiene nota
+      for (const s of linked) {
+        const g = gradeOf.get(`${s.id}|${student.id}`)
+        if (g !== undefined && g !== null) counted.push(g)
+        else if (s.done) counted.push(0)
       }
-      const contribution = score === null ? null : r2((score / 100) * Number(it.weight))
-      if (contribution === null) pending++
-      termTotals[it.term] = r2((termTotals[it.term] ?? 0) + (contribution ?? 0))
-      cells[it.id] = { score, contribution, parts }
+      const dets: GbCell['details'] = []
+      for (const x of details.filter((x) => x.item_id === it.id)) {
+        const sc = dScore.get(`${x.id}|${student.id}`)
+        const max = Number(x.max_points) || 1
+        let grade: number | null = null
+        if (sc?.status === 'excused') grade = null
+        else if (sc?.status === 'missing') grade = 0
+        else if (sc && sc.points !== null && sc.points !== undefined) grade = (Number(sc.points) / max) * 100
+        else if (detailDone(x)) grade = 0
+        dets.push({ detail_id: x.id, grade: grade === null ? null : r2(grade), points: sc?.points ?? null, status: sc?.status ?? null })
+        if (grade !== null) counted.push(grade)
+      }
+      const manual = manualOf.get(`${it.id}|${student.id}`)
+      if (manual !== undefined) counted.push(manual)
+      let attendance: GbCell['attendance'] = null
+      if (it.kind === 'attendance') {
+        const a = attOf.get(`${it.term}|${student.id}`)
+        if (a && a.held > 0) {
+          attendance = { held: a.held, attended: a.attended, grade: r2((a.attended / a.held) * 100) }
+          counted.push((a.attended / a.held) * 100)
+        }
+      }
+      // se suma sin redondear y se redondea solo al mostrar (igual que el sistema de calificaciones anterior)
+      const rawScore = counted.length ? counted.reduce((a, b) => a + b, 0) / counted.length : null
+      const score = rawScore === null ? null : r2(rawScore)
+      const rawContribution = rawScore === null ? null : (rawScore / 100) * Number(it.weight)
+      const contribution = rawContribution === null ? null : r2(rawContribution)
+      if (contribution === null && it.kind !== 'extra') pending++
+      rawTerm[it.term] = (rawTerm[it.term] ?? 0) + (rawContribution ?? 0)
+      termTotals[it.term] = t2(rawTerm[it.term])
+      cells[it.id] = { score, contribution, parts, details: dets, attendance }
     }
-    const final = r2(Object.values(termTotals).reduce((a, b) => a + b, 0))
+    const raw = t2(Object.values(rawTerm).reduce((a, b) => a + b, 0))
+    const final = Math.min(raw, maxScore)
     const finalRounded = Math.round(final + 1e-9)
-    return { student, cells, termTotals, final, finalRounded, pending, passed: finalRounded >= pass }
+    return { student, cells, termTotals, final, raw, finalRounded, pending, passed: finalRounded >= pass }
   })
   return { rows, items, terms, maxByTerm }
 }

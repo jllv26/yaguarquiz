@@ -69,6 +69,9 @@ export interface GradingItem {
   category: string
   weight: number
   source: GradingSource
+  /** activity (por defecto) · attendance (asistencia) · extra (puntos extra: no entran en los 100) */
+  kind?: 'activity' | 'attendance' | 'extra'
+  description?: string | null
   sort_order?: number
 }
 

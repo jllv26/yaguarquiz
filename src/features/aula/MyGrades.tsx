@@ -28,7 +28,8 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
   // solo los parciales que se califican en el sistema (los anteriores se registraron fuera y saldrían como 0)
   const linked = new Set(d.sessions.map((s) => s.grading_item_id))
   const manual = new Set(d.manual.map((m) => m.item_id))
-  const active = terms.filter((t) => items.some((i) => i.term === t && (linked.has(i.id) || manual.has(i.id))))
+  const withDetails = new Set((d.details ?? []).map((x) => x.item_id))
+  const active = terms.filter((t) => items.some((i) => i.term === t && (linked.has(i.id) || manual.has(i.id) || withDetails.has(i.id))))
   if (!active.length) return <Card className="text-center text-ink-soft">Todavía no tienes notas registradas en esta materia.</Card>
   const cur = active[active.length - 1]
   const curPending = items.filter((i) => i.term === cur && row.cells[i.id].contribution === null).length
@@ -68,8 +69,9 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
                 const c = row.cells[it.id]
                 const pct = c.score === null ? 0 : c.score
                 const parts = c.parts.filter((p) => d.sessions.find((s) => s.id === p.session_id)).sort((a, b) => title(a.session_id).localeCompare(title(b.session_id), 'es', { numeric: true }))
-                const counted = parts.filter((p) => p.grade !== null || d.sessions.find((s) => s.id === p.session_id)?.done).length
-                const waiting = parts.length - counted
+                const dets = c.details
+                const counted = parts.filter((p) => p.grade !== null || d.sessions.find((s) => s.id === p.session_id)?.done).length + dets.filter((x) => x.grade !== null).length
+                const waiting = parts.length - parts.filter((p) => p.grade !== null || d.sessions.find((s) => s.id === p.session_id)?.done).length + dets.filter((x) => x.grade === null && x.status !== 'excused').length
                 return (
                   <motion.div key={it.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(k * 0.05, 0.4) }}>
                     <Card className="flex flex-col gap-2" data-rubro={it.category}>
@@ -83,14 +85,14 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
                                 : it.source === 'manual'
                                   ? 'Pendiente · la nota la pone el docente'
                                   : 'Pendiente · aún no hay actividades'
-                              : it.source === 'manual'
+                              : it.source === 'manual' && !dets.length && !parts.length
                                 ? `Nota del docente: ${fmt(c.score)}/100`
                                 : `Promedio de ${counted} ${counted === 1 ? 'actividad' : 'actividades'}: ${fmt(c.score)}/100${waiting ? ` · ${waiting} por hacer` : ''}`}
                           </p>
                         </div>
                         <p className="shrink-0 text-right font-display text-2xl font-black tabular-nums">
                           {c.contribution === null ? <Clock className="inline size-5 text-ink-soft" /> : fmt(c.contribution)}
-                          <span className="text-sm text-ink-soft"> / {fmt(it.weight)}</span>
+                          <span className="text-sm text-ink-soft"> / {fmt(it.weight)}{it.kind === 'extra' ? ' extra' : ''}</span>
                         </p>
                       </div>
                       <div className="h-2.5 overflow-hidden rounded-full bg-ink/10">
@@ -101,6 +103,34 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
                           transition={{ duration: 0.8, delay: 0.2 }}
                         />
                       </div>
+                      {dets.length > 0 && (
+                        <details className="text-sm">
+                          <summary className="cursor-pointer font-semibold text-uap-blue dark:text-game-electric">Ver trabajos calificados</summary>
+                          <ul className="mt-2 flex flex-col gap-1">
+                            {dets.map((x) => {
+                              const det = d.details?.find((y) => y.id === x.detail_id)
+                              return (
+                                <li key={x.detail_id} className="flex items-center justify-between gap-2 rounded-xl bg-ink/5 px-3 py-1.5">
+                                  <span className="min-w-0 truncate">{det?.title}</span>
+                                  <span className="shrink-0 font-bold tabular-nums">
+                                    {x.status === 'excused' ? (
+                                      <span className="text-[#0f766e]">justificado</span>
+                                    ) : x.status === 'missing' ? (
+                                      <span className="text-uap-red">0 · no presentaste</span>
+                                    ) : x.points !== null ? (
+                                      `${fmt(Number(x.points))} / ${fmt(Number(det?.max_points))}`
+                                    ) : x.grade === 0 ? (
+                                      <span className="text-uap-red">0 · venció</span>
+                                    ) : (
+                                      <span className="text-ink-soft">por calificar</span>
+                                    )}
+                                  </span>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        </details>
+                      )}
                       {parts.length > 0 && (
                         <details className="text-sm">
                           <summary className="cursor-pointer font-semibold text-uap-blue dark:text-game-electric">Ver actividades</summary>
