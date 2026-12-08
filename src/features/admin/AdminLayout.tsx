@@ -27,13 +27,13 @@ import { useAuth } from '../auth/AuthProvider'
 
 const NAV = [
   { to: '/admin', label: 'Inicio', icon: LayoutDashboard, end: true },
-  { to: '/admin/asignaturas', label: 'Asignaturas', icon: BookOpen },
+  { to: '/admin/asignaturas', label: 'Asignaturas y notas', icon: BookOpen, section: 'Calificaciones' },
   { to: '/admin/estudiantes', label: 'Estudiantes', icon: Users },
-  { to: '/admin/evaluaciones', label: 'Evaluaciones', icon: ClipboardList },
+  { to: '/admin/evaluaciones', label: 'Evaluaciones', icon: ClipboardList, section: 'YaguarQuiz' },
   { to: '/admin/actividades', label: 'Actividades', icon: Gamepad2 },
   { to: '/admin/exposiciones', label: 'Exposiciones', icon: Presentation },
   { to: '/admin/sesiones', label: 'Sesiones', icon: Radio },
-  { to: '/admin/reportes', label: 'Reportes', icon: BarChart3 },
+  { to: '/admin/reportes', label: 'Reportes', icon: BarChart3, section: 'General' },
   { to: '/admin/configuracion', label: 'Configuración', icon: Settings },
 ] as const
 
@@ -61,14 +61,19 @@ export function AdminLayout() {
             <img src={BRAND.logoColor} alt="Escudo UAP" className="size-11 rounded-xl bg-white object-contain p-0.5" />
             <div className="leading-tight">
               <p className="font-display text-lg font-extrabold text-uap-blue dark:text-white">
-                Yaguar<span className="text-[#8a6416] dark:text-uap-gold-300">Quiz</span>
+                Yaguar<span className="text-[#8a6416] dark:text-uap-gold-300"> UAP</span>
               </p>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Panel docente</p>
             </div>
           </div>
           <nav className="flex flex-1 flex-col gap-1" aria-label="Menú del panel">
             {NAV.map((item) => (
-              <NavItem key={item.to} {...item} />
+              <div key={item.to} className="contents">
+                {'section' in item && item.section && (
+                  <p className="mt-3 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft/80">{item.section}</p>
+                )}
+                <NavItem {...item} />
+              </div>
             ))}
           </nav>
           <div className="mt-4 rounded-2xl bg-ink/5 p-3">
@@ -99,7 +104,7 @@ export function AdminLayout() {
           <div className="flex items-center gap-2">
             <img src={BRAND.logoColor} alt="" className="size-9 rounded-lg bg-white object-contain p-0.5" />
             <p className="font-display text-lg font-extrabold">
-              Yaguar<span className="text-uap-gold">Quiz</span>
+              Yaguar<span className="text-uap-gold"> UAP</span>
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -137,6 +142,7 @@ function NavItem({
   phase,
   compact,
 }: {
+  section?: string
   to: string
   label: string
   icon: typeof LayoutDashboard

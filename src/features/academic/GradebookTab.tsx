@@ -44,6 +44,9 @@ function Book({ data }: { data: GbData }) {
   const pass = Number(data.plan?.pass_mark ?? 51)
   const passed = rows.filter((r) => r.passed).length
   const sessionsOf = (it: GbItem) => data.sessions.filter((s) => s.grading_item_id === it.id)
+  const detailsOf = (it: GbItem) => (data.details ?? []).filter((d) => d.item_id === it.id)
+  // un rubro manual sin detalles se llena a mano en la libreta; con detalles se calcula solo
+  const typed = (it: GbItem) => it.source === 'manual' && detailsOf(it).length === 0 && sessionsOf(it).length === 0
   const unlinked = data.sessions.filter((s) => !s.grading_item_id)
   const refresh = () => qc.invalidateQueries({ queryKey: ['gradebook', data.subject.id] })
 
@@ -145,10 +148,11 @@ function Book({ data }: { data: GbData }) {
                   ...items
                     .filter((i) => i.term === t)
                     .map((it) => (
-                      <th key={it.id} className="max-w-28 border-l border-white/20 px-2 py-1.5 text-center align-top text-[11px] font-semibold leading-tight" title={sessionsOf(it).map((s) => s.title).join(', ')}>
+                      <th key={it.id} className="max-w-28 border-l border-white/20 px-2 py-1.5 text-center align-top text-[11px] font-semibold leading-tight" title={[...sessionsOf(it).map((s) => s.title), ...detailsOf(it).map((d) => d.title)].join('\n')}>
                         {it.category}
                         <span className="block font-normal opacity-80">
-                          {it.weight} pts · {it.source === 'manual' ? 'manual' : `${sessionsOf(it).length} act.`}
+                          {it.weight} pts{it.kind === 'extra' ? ' extra' : ''} ·{' '}
+                          {typed(it) ? 'manual' : `${sessionsOf(it).length + detailsOf(it).length} ${sessionsOf(it).length + detailsOf(it).length === 1 ? 'nota' : 'notas'}`}
                         </span>
                       </th>
                     )),
@@ -169,7 +173,7 @@ function Book({ data }: { data: GbData }) {
                     ...items
                       .filter((i) => i.term === t)
                       .map((it) =>
-                        it.source === 'manual' ? (
+                        typed(it) ? (
                           <td key={it.id} className="border-b border-l border-line px-1 py-1 text-center">
                             <ManualInput
                               item={it}
@@ -183,7 +187,16 @@ function Book({ data }: { data: GbData }) {
                           <td
                             key={it.id}
                             className="border-b border-l border-line px-2 py-1 text-center tabular-nums"
-                            title={r.cells[it.id].parts.map((p) => `${data.sessions.find((s) => s.id === p.session_id)?.title}: ${p.grade ?? 'sin nota'}`).join('\n') || 'Sin actividades vinculadas'}
+                            title={
+                              [
+                                ...r.cells[it.id].parts.map((p) => `${data.sessions.find((s) => s.id === p.session_id)?.title}: ${p.grade ?? 'sin nota'}`),
+                                ...r.cells[it.id].details.map((x) => {
+                                  const d = data.details?.find((y) => y.id === x.detail_id)
+                                  const lbl = x.status === 'excused' ? 'justificado' : x.status === 'missing' ? 'no presentó' : x.points === null ? 'sin nota' : `${fmt(Number(x.points))}/${fmt(Number(d?.max_points))}`
+                                  return `${d?.title}: ${lbl}`
+                                }),
+                              ].join('\n') || 'Sin notas vinculadas'
+                            }
                           >
                             {r.cells[it.id].contribution === null ? <span className="text-ink-soft/60">·</span> : <span className="font-semibold">{fmt(r.cells[it.id].contribution)}</span>}
                             {r.cells[it.id].score !== null && <span className="block text-[10px] text-ink-soft">{fmt(r.cells[it.id].score)}/100</span>}

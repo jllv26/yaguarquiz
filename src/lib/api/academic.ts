@@ -349,7 +349,7 @@ export function useGradingPlan(subjectId: string) {
       check(
         await supabase
           .from('grading_plans')
-          .select('id, subject_id, pass_mark, max_score, grading_items(id, term, category, weight, source, sort_order)')
+          .select('id, subject_id, pass_mark, max_score, grading_items(id, term, category, weight, source, kind, description, sort_order)')
           .eq('subject_id', subjectId)
           .maybeSingle(),
       ) as GradingPlan | null,
@@ -364,7 +364,7 @@ export function useSaveGradingPlan(subjectId: string) {
         await supabase.rpc('save_grading_plan', {
           p_subject_id: subjectId,
           p_pass_mark: v.passMark,
-          p_items: v.items.map(({ term, category, weight, source }) => ({ term, category, weight, source })),
+          p_items: v.items.map(({ id, term, category, weight, source, kind }) => ({ id, term, category, weight, source, kind })),
         }),
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.plan(subjectId) }),

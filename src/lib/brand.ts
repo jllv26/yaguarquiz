@@ -2,7 +2,10 @@
 export const asset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`
 
 export const BRAND = {
-  appName: 'YaguarQuiz',
+  /** Plataforma completa (calificaciones + YaguarQuiz) */
+  appName: 'Yaguar UAP',
+  /** Módulo de evaluaciones gamificadas */
+  quizName: 'YaguarQuiz',
   slogan: '¡Demuestra tu garra!',
   institution: 'Universidad Amazónica de Pando',
   short: 'UAP',

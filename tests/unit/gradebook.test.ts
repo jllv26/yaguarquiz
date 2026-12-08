@@ -92,3 +92,67 @@ describe('conversor de notas', () => {
     expect(r.items).toEqual([])
   })
 })
+
+describe('Yaguar UAP: detalles, extras y tope', () => {
+  const d: GbData = {
+    subject: { id: 's', code: 'ICOM-261', parallel: 'A', name: 'Marketing', career: null, period: 'II/2026' },
+    plan: {
+      id: 'p',
+      pass_mark: 51,
+      max_score: 100,
+      items: [
+        { id: 'pr', term: 1, category: 'Prácticas', weight: 60, source: 'manual' },
+        { id: 'ex', term: 1, category: 'Examen', weight: 40, source: 'yaguarquiz' },
+        { id: 'bo', term: 1, category: 'Puntos extra', weight: 5, source: 'manual' },
+      ],
+    },
+    item_meta: [{ id: 'bo', kind: 'extra' }],
+    students: [
+      { id: 'ana', code: '1', name: 'Ana' },
+      { id: 'luis', code: '2', name: 'Luis' },
+    ],
+    sessions: [{ id: 'q', mode: 'exam', title: 'Examen', date: '2026-09-01', grading_item_id: 'ex', done: true }],
+    grades: [
+      { session_id: 'q', student_id: 'ana', grade: 100 },
+      { session_id: 'q', student_id: 'luis', grade: 50 },
+    ],
+    manual: [{ item_id: 'bo', student_id: 'ana', score: 100 }],
+    details: [
+      { id: 'd1', item_id: 'pr', title: 'Prác. 1', max_points: 5, due_at: '2026-09-01T23:59:00Z', closed: true },
+      { id: 'd2', item_id: 'pr', title: 'Prác. 2', max_points: 5, due_at: '2026-09-08T23:59:00Z', closed: false },
+      { id: 'd3', item_id: 'pr', title: 'Prác. 3', max_points: 5, due_at: null, closed: false },
+    ],
+    detail_scores: [
+      { detail_id: 'd1', student_id: 'ana', points: 5, status: 'graded' },
+      { detail_id: 'd2', student_id: 'ana', points: 4.5, status: 'graded' },
+      { detail_id: 'd1', student_id: 'luis', points: null, status: 'excused' },
+      { detail_id: 'd2', student_id: 'luis', points: 0, status: 'missing' },
+    ],
+  }
+  const now = new Date('2026-09-20T00:00:00Z')
+  const { rows, maxByTerm } = computeGradebook(d, now)
+  const ana = rows.find((r) => r.student.id === 'ana')!
+  const luis = rows.find((r) => r.student.id === 'luis')!
+
+  it('los extras no entran en el máximo del parcial', () => {
+    expect(maxByTerm[1]).toBe(100)
+  })
+  it('los detalles cuentan en puntos ÷ máximo; uno abierto y sin nota no cuenta', () => {
+    // Ana: d1 100, d2 90, d3 sin fecha ni nota → pendiente → promedio 95 → 57 pts
+    expect(ana.cells.pr.score).toBe(95)
+    expect(ana.cells.pr.contribution).toBe(57)
+  })
+  it('justificado no cuenta y «No presentó» vale 0', () => {
+    // Luis: d1 justificado (fuera), d2 no presentó (0), d3 pendiente → 0
+    expect(luis.cells.pr.score).toBe(0)
+  })
+  it('la nota final no pasa de 100 aunque haya puntos extra', () => {
+    // 57 + 40 + 5 extra = 102
+    expect(ana.raw).toBe(102)
+    expect(ana.final).toBe(100)
+    expect(ana.finalRounded).toBe(100)
+  })
+  it('un rubro extra sin nota no deja la libreta como pendiente', () => {
+    expect(luis.pending).toBe(0)
+  })
+})

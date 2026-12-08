@@ -1,4 +1,4 @@
-import { ArrowLeft, BookMarked, BookOpenCheck, Calculator, Pencil, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, BookMarked, BookOpenCheck, Calculator, CalendarCheck2, CalendarClock, History, Layers, Pencil, Trash2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useConfirm } from '../../components/ui/Confirm'
@@ -12,12 +12,20 @@ import { SubjectModal } from './AcademicModals'
 import { GradebookTab } from './GradebookTab'
 import { GradingTab } from './GradingTab'
 import { TopicsTab } from './TopicsTab'
+import { StructureTab } from './StructureTab'
+import { ScheduleTab } from './ScheduleTab'
+import { AuditTab } from './AuditTab'
+import { AttendanceTab } from './AttendanceTab'
 
 const TABS = [
   { id: 'estudiantes', label: 'Estudiantes', icon: Users },
-  { id: 'temas', label: 'Temas', icon: BookMarked },
-  { id: 'plan', label: 'Plan de calificación', icon: Calculator },
+  { id: 'asistencia', label: 'Asistencia', icon: CalendarCheck2 },
+  { id: 'estructura', label: 'Estructura', icon: Layers },
   { id: 'libreta', label: 'Libreta de notas', icon: BookOpenCheck },
+  { id: 'horario', label: 'Horario y feriados', icon: CalendarClock },
+  { id: 'plan', label: 'Plan de calificación', icon: Calculator },
+  { id: 'temas', label: 'Temas', icon: BookMarked },
+  { id: 'historial', label: 'Historial', icon: History },
 ] as const
 type TabId = (typeof TABS)[number]['id']
 
@@ -128,6 +136,10 @@ export function SubjectDetailPage() {
       {tab === 'temas' && <TopicsTab subjectId={s.id} />}
       {tab === 'plan' && <GradingTab subjectId={s.id} />}
       {tab === 'libreta' && <GradebookTab subjectId={s.id} />}
+      {tab === 'estructura' && <StructureTab subjectId={s.id} onOpenTab={setTab} />}
+      {tab === 'horario' && <ScheduleTab subjectId={s.id} />}
+      {tab === 'asistencia' && <AttendanceTab subjectId={s.id} />}
+      {tab === 'historial' && <AuditTab subjectId={s.id} />}
 
       <SubjectModal
         open={edit}

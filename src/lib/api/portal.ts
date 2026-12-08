@@ -68,3 +68,23 @@ export const portalUrl = (code: string) => `${location.origin}${location.pathnam
 export type PortalGradesData = Omit<GbData, 'sessions'> & { sessions: (GbData['sessions'][number] & { show_grade: boolean })[] }
 export type PortalGrades = { ok: false; error: 'code' | 'ru' | 'ci' } | ({ ok: true } & PortalGradesData)
 export const portalGrades = (code: string, ru: string, ci: string) => rpc<PortalGrades>('portal_grades', { p_code: code, p_ru: ru, p_ci: ci || null })
+
+// ---------------------------------------------------------------- Yaguar UAP · asistencia y licencias del estudiante
+export interface PortalAttendance {
+  ok: true
+  classes: { date: string; starts_at: string | null; ends_at: string | null; status: 'present' | 'absent' | 'late' | 'excused' }[]
+  leaves: { id: string; starts_on: string; ends_on: string | null; kind: string; reason: string; status: 'pending' | 'approved' | 'rejected'; answer: string | null; created_at: string }[]
+  schedule: { weekday: number; starts_at: string; ends_at: string; room: string | null }[]
+}
+export const portalAttendance = (code: string, ru: string, ci: string) =>
+  rpc<PortalAttendance | { ok: false; error: 'code' | 'ru' | 'ci' }>('portal_attendance', { p_code: code, p_ru: ru, p_ci: ci || null })
+export const portalRequestLeave = (code: string, ru: string, ci: string, v: { starts: string; ends: string | null; kind: string; reason: string }) =>
+  rpc<{ ok: true; id: string } | { ok: false; error: 'code' | 'ru' | 'ci' | 'reason' | 'dates' | 'too_many' }>('portal_request_leave', {
+    p_code: code,
+    p_ru: ru,
+    p_ci: ci || null,
+    p_starts: v.starts,
+    p_ends: v.ends || null,
+    p_kind: v.kind,
+    p_reason: v.reason,
+  })
