@@ -11,6 +11,8 @@ import { SubjectModal } from '../academic/AcademicModals'
 import { AttendanceTab, LeavesTab } from '../academic/AttendanceTab'
 import { AuditTab } from '../academic/AuditTab'
 import { RubricsTab } from '../academic/RubricsTab'
+import { FollowUpTab } from '../academic/FollowUpTab'
+import { CalendarTab } from '../academic/CalendarTab'
 import { GradebookTab } from '../academic/GradebookTab'
 import { GradingTab } from '../academic/GradingTab'
 import { ScheduleTab } from '../academic/ScheduleTab'
@@ -91,6 +93,32 @@ export function CourseLeavesPage() {
         <>
           <PageHeader title="Licencias" subtitle={`${courseSubtitle(c)} · las clases con licencia validada no cuentan para la asistencia`} />
           <LeavesTab key={c.id} subjectId={c.id} />
+        </>
+      )}
+    </CourseGate>
+  )
+}
+
+export function CourseFollowUpPage() {
+  return (
+    <CourseGate>
+      {(c) => (
+        <>
+          <PageHeader title="Seguimiento" subtitle={`${courseSubtitle(c)} · quién necesita atención y cuánto le falta para aprobar`} />
+          <FollowUpTab key={c.id} subjectId={c.id} subjectLabel={`${c.code} – ${c.name}`} />
+        </>
+      )}
+    </CourseGate>
+  )
+}
+
+export function CourseCalendarPage() {
+  return (
+    <CourseGate>
+      {(c) => (
+        <>
+          <PageHeader title="Calendario" subtitle={courseSubtitle(c)} />
+          <CalendarTab key={c.id} subjectId={c.id} label={`${c.code} ${c.parallel}`} />
         </>
       )}
     </CourseGate>

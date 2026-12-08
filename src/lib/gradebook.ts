@@ -67,6 +67,8 @@ export interface GbData {
   attendance?: { term: number; student_id: string; held: number; attended: number }[]
   /** entregas desde Mi aula (0038): solo la fecha, para el atraso */
   submissions?: { detail_id: string; student_id: string; submitted_at: string }[]
+  /** reglas de alerta del seguimiento (0040) */
+  alert_rules?: { attendance: number; missing: number; grade: number } | null
 }
 
 const DAY = 86_400_000

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Clock, ExternalLink, Inbox, Lock, Send, Upload } from 'lucide-react'
+import { CalendarPlus, CheckCircle2, Clock, Download, ExternalLink, Inbox, Lock, Send, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/Input'
 import { portalSubmit, portalTasks, type PortalTask } from '../../lib/api/portal'
 import { cn } from '../../lib/cn'
 import { lateDays } from '../../lib/gradebook'
+import { downloadIcs, googleCalendarUrl, type CalItem } from '../../lib/calendar'
 
 const fmt = (n: number) => n.toLocaleString('es-BO', { maximumFractionDigits: 2 })
 const when = (iso: string) => new Date(iso).toLocaleString('es-BO', { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -50,6 +51,7 @@ export function MyTasks({ code, ru, ci }: { code: string; ru: string; ci: string
       </Card>
     )
   const order: State[] = ['late', 'todo', 'sent', 'graded', 'closed']
+  const upcoming = tasks.filter((t) => t.due_at && new Date(t.due_at).getTime() > now && !t.closed)
   const sorted = [...tasks].sort((a, b) => order.indexOf(stateOf(a, now)) - order.indexOf(stateOf(b, now)))
   return (
     <div className="flex flex-col gap-3">
@@ -58,12 +60,31 @@ export function MyTasks({ code, ru, ci }: { code: string; ru: string; ci: string
           <Lock className="size-4" /> Las notas de esta materia ya están cerradas: no se reciben más entregas.
         </Card>
       )}
+      {upcoming.length > 0 && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="self-start"
+          onClick={() => downloadIcs(upcoming.map(calItem), `Entregas ${code}`, `Entregas ${code}`)}
+          title="Para tu calendario de Google o del celular, con recordatorio un día antes"
+        >
+          <Download className="size-4" /> Agregar todas las fechas a mi calendario
+        </Button>
+      )}
       {sorted.map((t) => (
         <TaskCard key={t.id} t={t} state={stateOf(t, now)} code={code} ru={ru} ci={ci} />
       ))}
     </div>
   )
 }
+
+const calItem = (t: PortalTask): CalItem => ({
+  id: t.id,
+  title: `Entrega: ${t.title}`,
+  start: t.due_at!,
+  kind: 'due',
+  description: `${t.category} · parcial ${t.term} · vale ${fmt(Number(t.max_points))} pts. Entrégala en Mi aula.`,
+})
 
 function TaskCard({ t, state, code, ru, ci }: { t: PortalTask; state: State; code: string; ru: string; ci: string }) {
   const qc = useQueryClient()
@@ -107,6 +128,11 @@ function TaskCard({ t, state, code, ru, ci }: { t: PortalTask; state: State; cod
         <span className="flex items-center gap-1">
           <Clock className="size-4 text-ink-soft" /> {t.due_at ? `Hasta el ${when(t.due_at)}` : 'Sin fecha límite'}
         </span>
+        {t.due_at && (state === 'todo' || state === 'sent') && (
+          <a href={googleCalendarUrl(calItem(t))} target="_blank" rel="noreferrer noopener" className="flex items-center gap-1 text-xs font-semibold text-uap-blue underline dark:text-game-electric">
+            <CalendarPlus className="size-3.5" /> Google Calendar
+          </a>
+        )}
         <span className="text-ink-soft">Vale {fmt(Number(t.max_points))} pts</span>
         {t.late_policy === 'penalty' && Number(t.late_penalty) > 0 && <span className="text-ink-soft">Atraso: −{fmt(Number(t.late_penalty))} % por día</span>}
         {t.late_policy === 'reject' && <span className="text-ink-soft">No se recibe fuera de plazo</span>}
