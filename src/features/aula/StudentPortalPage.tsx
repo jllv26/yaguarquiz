@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { ActivityBadge } from '../activities/ActivityBadge'
 import { motion } from 'framer-motion'
 import { ArrowRight, CheckCircle2, ClipboardList, Clock, Loader2, LogOut, PlayCircle, RefreshCw, Trophy } from 'lucide-react'
@@ -13,7 +14,8 @@ import { MyGrades } from './MyGrades'
 import { MyAttendance } from './MyAttendance'
 import { MyTasks } from './MyTasks'
 import { AulaCommsButtons, AulaNotices } from './AulaComms'
-import { portalLookup, readPortalLogin, savePortalLogin, type PortalItem, type PortalResult } from '../../lib/api/portal'
+import { MyCoinsButton } from './MyCoins'
+import { portalLookup, portalTasks, readPortalLogin, savePortalLogin, type PortalItem, type PortalResult } from '../../lib/api/portal'
 import { randomAvatar } from '../../lib/avatars'
 import { cn } from '../../lib/cn'
 import { ACTIVITY_META } from '../activities/types'
@@ -231,6 +233,12 @@ function PortalList({
   const doneCount = data.items.filter((x) => x.win !== 'not_open' && x.done > 0).length
   const avg = graded.length ? Math.round(graded.reduce((a, x) => a + Number(x.best), 0) / graded.length) : null
   const [tab, setTab] = useState<'acts' | 'tareas' | 'notas' | 'asis'>('acts')
+  // tareas con entrega que aún no entregó (vigentes o atrasadas que todavía se reciben)
+  const tasksQ = useQuery({ queryKey: ['portal-tasks', data.code, login.ru], queryFn: () => portalTasks(data.code, login.ru, login.ci), staleTime: 30_000 })
+  const tasksDue =
+    tasksQ.data && tasksQ.data.ok
+      ? tasksQ.data.tasks.filter((t) => !t.submission && !t.score && !t.closed && !(t.late_policy === 'reject' && t.due_at && new Date(t.due_at).getTime() < Date.now())).length
+      : 0
   return (
     <div className="mt-2 flex w-full flex-col gap-4">
       <Card className="flex flex-wrap items-center gap-3">
@@ -238,7 +246,7 @@ function PortalList({
           <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">{data.subject} · Mi aula</p>
           <h1 className="font-display text-2xl font-black leading-tight">Hola, {data.student.name.split(' ')[0]}</h1>
           <p className="text-sm text-ink-soft">
-            RU {data.student.ru} · {todo.length ? `${todo.length} por hacer` : 'nada pendiente 🎉'}
+            RU {data.student.ru} · {todo.length + tasksDue ? `${todo.length + tasksDue} por hacer` : 'nada pendiente 🎉'}
             {avg != null && ` · promedio ${avg}`}
           </p>
         </div>
@@ -261,6 +269,7 @@ function PortalList({
           </div>
         )}
         <div className="flex flex-wrap gap-2">
+          <MyCoinsButton code={data.code} ru={login.ru} ci={login.ci} />
           <AulaCommsButtons code={data.code} ru={login.ru} ci={login.ci} />
           <Button variant="secondary" size="sm" onClick={onRefresh} aria-label="Actualizar">
             <RefreshCw className="size-4" />

@@ -1,4 +1,4 @@
-import { BookOpenCheck, CalendarClock, FileText, History, Layers, Calculator, BookMarked, ListChecks, Pencil, Trash2, Users, GraduationCap, ScrollText } from 'lucide-react'
+import { BookOpenCheck, CalendarClock, FileText, History, Layers, Calculator, BookMarked, ListChecks, Target, Pencil, Trash2, Users, GraduationCap, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -13,6 +13,8 @@ import { AuditTab } from '../academic/AuditTab'
 import { RubricsTab } from '../academic/RubricsTab'
 import { FollowUpTab } from '../academic/FollowUpTab'
 import { CalendarTab } from '../academic/CalendarTab'
+import { CompetenciesTab } from '../academic/CompetenciesTab'
+import { GamificationTab } from '../academic/GamificationTab'
 import { GradebookTab } from '../academic/GradebookTab'
 import { GradingTab } from '../academic/GradingTab'
 import { ScheduleTab } from '../academic/ScheduleTab'
@@ -125,6 +127,19 @@ export function CourseCalendarPage() {
   )
 }
 
+export function CourseCoinsPage() {
+  return (
+    <CourseGate>
+      {(c) => (
+        <>
+          <PageHeader title="Monedas y premios" subtitle={`${courseSubtitle(c)} · gamificación del curso`} />
+          <GamificationTab key={c.id} subjectId={c.id} label={`${c.code} ${c.parallel}`} />
+        </>
+      )}
+    </CourseGate>
+  )
+}
+
 export function CourseAnnouncementsPage() {
   return (
     <CourseGate>
@@ -161,6 +176,7 @@ const GRADE_VIEWS = [
   { id: 'estructura', label: 'Estructura y rubros', icon: Layers },
   { id: 'plan', label: 'Plan de calificación', icon: Calculator },
   { id: 'rubricas', label: 'Rúbricas', icon: ListChecks },
+  { id: 'competencias', label: 'Competencias', icon: Target },
   { id: 'historial', label: 'Historial de cambios', icon: History },
 ] as const
 type GradeView = (typeof GRADE_VIEWS)[number]['id']
@@ -197,6 +213,7 @@ export function CourseGradesPage() {
           {view === 'estructura' && <StructureTab key={c.id} subjectId={c.id} onOpenTab={(t) => (t === 'horario' ? undefined : go(t))} share={{ label: `${c.code} ${c.parallel}`, portalCode: c.portal_code }} />}
           {view === 'plan' && <GradingTab key={c.id} subjectId={c.id} />}
           {view === 'rubricas' && <RubricsTab />}
+          {view === 'competencias' && <CompetenciesTab key={c.id} subjectId={c.id} label={`${c.code} ${c.parallel}`} />}
           {view === 'historial' && <AuditTab key={c.id} subjectId={c.id} />}
         </>
       )}

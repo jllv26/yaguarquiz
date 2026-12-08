@@ -101,7 +101,7 @@ export function useReply(subjectId: string) {
 
 // ---------------------------------------------------------------- Notificaciones del docente
 export interface TeacherEvent {
-  type: 'submission' | 'leave' | 'message' | 'locked'
+  type: 'submission' | 'leave' | 'message' | 'locked' | 'redemption'
   ref: string
   subject_id: string | null
   subject_code: string | null

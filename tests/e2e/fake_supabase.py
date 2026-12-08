@@ -194,6 +194,9 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/rest/v1/announcements' and self.teacher and eq('subject_id'):
             r = admin('''select coalesce(json_agg(row_to_json(x) order by x.pinned desc, x.created_at desc), '[]') from public.announcements x where x.subject_id::text = %s''', [eq('subject_id')])[0][0]
             return self.reply(200, r)
+        if u.path == '/rest/v1/rewards' and self.teacher and eq('subject_id'):
+            r = admin('''select coalesce(json_agg(row_to_json(x) order by x.cost), '[]') from public.rewards x where x.subject_id::text = %s''', [eq('subject_id')])[0][0]
+            return self.reply(200, r)
         if u.path == '/rest/v1/rubrics' and self.teacher:
             r = admin('''select coalesce(json_agg(row_to_json(x) order by x.title), '[]') from public.rubrics x where x.teacher_id = %s''', [UID])[0][0]
             return self.reply(200, r)

@@ -7,6 +7,7 @@ import { portalGrades } from '../../lib/api/portal'
 import { cn } from '../../lib/cn'
 import { computeGradebook } from '../../lib/gradebook'
 import { followUp } from '../../lib/followup'
+import { COMP_LABEL, computeCompetencies } from '../../lib/competencies'
 
 const TERM = ['', 'Primer parcial', 'Segundo parcial', 'Tercer parcial', 'Cuarto parcial']
 const fmt = (n: number) => n.toLocaleString('es-BO', { maximumFractionDigits: 2 })
@@ -54,6 +55,7 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
       </Card>
 
       <GoalCard f={followUp(d, d.alert_rules)} />
+      {(d.competencies?.length ?? 0) > 0 && <CompetencyCard r={computeCompetencies(d)} />}
 
       {active
         .slice()
@@ -232,6 +234,34 @@ function GoalCard({ f }: { f: ReturnType<typeof followUp> }) {
           No entregaste: <b className="text-ink">{r.missing.map((m) => m.title).join(', ')}</b> (cuentan 0).
         </p>
       )}
+    </Card>
+  )
+}
+
+/** «Mis competencias»: cuánto logró en cada resultado de aprendizaje (con lo publicado). */
+function CompetencyCard({ r }: { r: ReturnType<typeof computeCompetencies> }) {
+  const row = r.rows[0]
+  if (!row) return null
+  return (
+    <Card className="flex flex-col gap-3">
+      <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">Mis competencias</p>
+      {r.summary.map((s) => {
+        const x = row.cells[s.competency.id]
+        const color = x.level === 'achieved' ? 'bg-uap-green' : x.level === 'progress' ? 'bg-uap-gold' : x.level === 'initial' ? 'bg-uap-red' : 'bg-ink/20'
+        return (
+          <div key={s.competency.id}>
+            <div className="flex items-baseline justify-between gap-2 text-sm">
+              <span className="min-w-0">
+                <b>{s.competency.code}</b> <span className="text-ink-soft">{s.competency.description}</span>
+              </span>
+              <span className="shrink-0 text-xs font-bold">{COMP_LABEL[x.level]}</span>
+            </div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-ink/10">
+              <div className={cn('h-full rounded-full', color)} style={{ width: `${x.value ?? 0}%` }} />
+            </div>
+          </div>
+        )
+      })}
     </Card>
   )
 }

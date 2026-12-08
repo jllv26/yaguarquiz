@@ -1,16 +1,17 @@
-import { Bell, FileCheck2, Inbox, MessagesSquare, ShieldAlert } from 'lucide-react'
+import { Bell, FileCheck2, Gift, Inbox, MessagesSquare, ShieldAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { markSeen, seenAt, useTeacherFeed, type TeacherEvent } from '../../lib/api/communication'
 import { cn } from '../../lib/cn'
 import { useCourse } from './course'
 
-const ICON = { submission: Inbox, leave: FileCheck2, message: MessagesSquare, locked: ShieldAlert }
+const ICON = { submission: Inbox, leave: FileCheck2, message: MessagesSquare, locked: ShieldAlert, redemption: Gift }
 const LABEL: Record<TeacherEvent['type'], string> = {
   submission: 'Entrega por calificar',
   leave: 'Licencia por validar',
   message: 'Consulta sin leer',
   locked: 'Acceso pausado',
+  redemption: 'Canje por validar',
 }
 const ago = (iso: string) => {
   const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
@@ -28,7 +29,7 @@ export function useNavBadges(): Record<string, number> {
   return {
     '/admin/curso/consultas': ev.filter((e) => e.type === 'message').length,
     '/admin/curso/licencias': ev.filter((e) => e.type === 'leave').length,
-    '/admin/curso/tareas': 0,
+    '/admin/curso/monedas': ev.filter((e) => e.type === 'redemption').length,
   }
 }
 
@@ -65,7 +66,9 @@ export function NotificationBell() {
           ? '/admin/curso/licencias'
           : e.type === 'message'
             ? `/admin/curso/consultas?estudiante=${e.ref}`
-            : '/admin',
+            : e.type === 'redemption'
+              ? '/admin/curso/monedas'
+              : '/admin',
     )
   }
 

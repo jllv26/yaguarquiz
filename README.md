@@ -292,6 +292,17 @@ Nota final = peso del docente × su nota + el resto × promedio de los compañer
 - **Calendario** (Curso → Calendario): parciales, entregas, evaluaciones programadas y feriados; cada fecha se agrega a Google
   Calendar o se descarga todo en .ics. En **Mi aula → Tareas** el estudiante agrega sus entregas a su calendario (con recordatorio).
 
+## Pedagogía: análisis de preguntas, competencias y gamificación
+
+- **Análisis de preguntas** (Reportes → una evaluación → Preguntas): dificultad, discriminación (27 % superior − inferior),
+  correlación con el resto del examen y confiabilidad (alfa de Cronbach), con una sugerencia por pregunta para mejorar el banco.
+- **Competencias** (Calificaciones → Competencias): resultados de aprendizaje con sus evidencias (rubros, detalles o actividades);
+  logro por estudiante (Logrado ≥ 80 · En proceso desde la nota de aprobación · Inicial), resumen del curso y Excel. El estudiante
+  ve «Mis competencias» en Mis notas.
+- **Monedas y premios** (como en Londra): monedas automáticas (2 por clase asistida, 10 por entrega a tiempo, 5 por nota completa) y del
+  docente; insignias; catálogo de premios con canjes que el docente valida; ranking opcional (solo nombre e inicial). Se traen las
+  monedas y premios guardados de Londra. «Datos para investigación» exporta todo **anónimo** para la tesis.
+
 ## Sonido, temas y accesibilidad
 
 - **Sonido 100 % generado en el navegador** (Web Audio): música de sala (marimba amazónica) y de pregunta, 3‑2‑1, tic-tac
