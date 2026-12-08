@@ -12,6 +12,7 @@ import { CommandPalette } from './CommandPalette'
 import { courseLabel, CourseProvider, periodLabel, useCourse, type CourseOption } from './course'
 import { MOBILE_TABS, NAV_GROUPS, type NavEntry } from './nav'
 import { NotificationBell, useNavBadges } from './NotificationBell'
+import { OfflineBanner } from './OfflineBanner'
 
 const NAVY = '#16294A'
 const COLLAPSE_KEY = 'yq-nav-collapsed'
@@ -138,6 +139,7 @@ function Shell({ name, email, onSignOut }: { name: string; email: string; onSign
           <ThemeButton />
         </header>
 
+        <OfflineBanner />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-24 pt-5 sm:px-6 lg:pb-10 lg:pt-7">
           <motion.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }}>
             <Outlet />

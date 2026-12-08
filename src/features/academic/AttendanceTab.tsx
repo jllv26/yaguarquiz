@@ -1,5 +1,6 @@
 import { CalendarCheck2, CalendarPlus, Check, ChevronDown, Clock3, FileCheck2, Plus, Save, Search, Trash2, X } from 'lucide-react'
 import { motion } from 'framer-motion'
+import { enqueueAttendance, isNetworkError } from '../../lib/offlineAttendance'
 import { useMemo, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { SolidCard } from '../../components/ui/Card'
@@ -215,7 +216,19 @@ function TakeModal({
       toast.success('Asistencia guardada', `${counts.present ?? 0} presentes · ${counts.absent ?? 0} faltas.`)
       onClose()
     } catch (e) {
-      toast.error('No se pudo guardar', (e as Error).message)
+      if (isNetworkError(e)) {
+        enqueueAttendance({
+          subjectId,
+          label: slot.date,
+          date: slot.date,
+          starts: slot.starts_at,
+          ends: slot.ends_at,
+          topic: topic || null,
+          rows: students.map((s) => ({ student_id: s.id, status: map[s.id] })),
+        })
+        toast.success('Guardada sin internet', 'La lista quedó en este dispositivo y se enviará sola cuando vuelva la conexión.')
+        onClose()
+      } else toast.error('No se pudo guardar', (e as Error).message)
     }
   }
   async function onDelete() {

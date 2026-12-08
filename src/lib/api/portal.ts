@@ -115,3 +115,21 @@ export const portalSubmit = (code: string, ru: string, ci: string, detail: strin
     p_link: link,
     p_note: note || null,
   })
+
+// ---------------------------------------------------------------- Yaguar UAP · «Mi UAP» (0042): todas sus materias
+export interface MyCourse {
+  code: string
+  subject: string
+  name: string
+  parallel: string
+  color: string | null
+  period: string
+  tasks: number
+  activities: number
+  messages: number
+}
+export const portalMyCourses = (ru: string, ci: string) =>
+  rpc<{ ok: true; step: 'ci'; name: string } | { ok: true; step: 'list'; name: string; courses: MyCourse[] } | { ok: false; error: 'ru' | 'ci' | 'locked' }>('portal_my_courses', {
+    p_ru: ru,
+    p_ci: ci || null,
+  })

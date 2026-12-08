@@ -303,6 +303,15 @@ Nota final = peso del docente × su nota + el resto × promedio de los compañer
   docente; insignias; catálogo de premios con canjes que el docente valida; ranking opcional (solo nombre e inicial). Se traen las
   monedas y premios guardados de Londra. «Datos para investigación» exporta todo **anónimo** para la tesis.
 
+## Mi UAP, app instalable y asistencia sin internet
+
+- **Mi UAP** (`/#/aula`): el estudiante entra una sola vez con su RU (y los 3 dígitos del CI) y ve **todas sus materias** con lo
+  pendiente y las respuestas del docente; desde cualquier aula vuelve con «Mis materias» sin escribir de nuevo su RU.
+- **Instalable**: «Instalar en mi celular» (Android/Chrome; en iPhone explica Compartir → Agregar a inicio). El ícono instalado tiene
+  accesos directos a Mis materias y al Panel.
+- **Asistencia sin internet**: si al guardar la lista no hay conexión, queda guardada en el dispositivo y se envía sola al volver
+  (o con «Enviar ahora» en el aviso del panel).
+
 ## Sonido, temas y accesibilidad
 
 - **Sonido 100 % generado en el navegador** (Web Audio): música de sala (marimba amazónica) y de pregunta, 3‑2‑1, tic-tac

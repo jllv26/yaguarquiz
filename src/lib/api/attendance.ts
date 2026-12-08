@@ -54,6 +54,8 @@ export function useSaveAttendance(subjectId: string) {
   return useMutation({
     mutationFn: (v: { date: string; starts: string | null; ends: string | null; topic?: string | null; rows: { student_id: string; status: AttStatus }[] }) =>
       rpc<string>('save_attendance', { p_subject: subjectId, p_date: v.date, p_starts: v.starts, p_ends: v.ends, p_rows: v.rows, p_topic: v.topic ?? null }),
+    // sin internet falla enseguida y la lista se guarda en el dispositivo (ver offlineAttendance)
+    networkMode: 'always',
     onSuccess: inv,
   })
 }
