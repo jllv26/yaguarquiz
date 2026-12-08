@@ -13,6 +13,7 @@ import { AuditTab } from '../academic/AuditTab'
 import { RubricsTab } from '../academic/RubricsTab'
 import { FollowUpTab } from '../academic/FollowUpTab'
 import { CalendarTab } from '../academic/CalendarTab'
+import { ClosingTab } from '../academic/ClosingTab'
 import { CompetenciesTab } from '../academic/CompetenciesTab'
 import { GamificationTab } from '../academic/GamificationTab'
 import { GradebookTab } from '../academic/GradebookTab'
@@ -134,6 +135,19 @@ export function CourseCoinsPage() {
         <>
           <PageHeader title="Monedas y premios" subtitle={`${courseSubtitle(c)} · gamificación del curso`} />
           <GamificationTab key={c.id} subjectId={c.id} label={`${c.code} ${c.parallel}`} />
+        </>
+      )}
+    </CourseGate>
+  )
+}
+
+export function CourseClosingPage() {
+  return (
+    <CourseGate>
+      {(c) => (
+        <>
+          <PageHeader title="Cierre de gestión" subtitle={`${courseSubtitle(c)} · acta, cierre y privacidad`} />
+          <ClosingTab key={c.id} subjectId={c.id} code={c.code} />
         </>
       )}
     </CourseGate>

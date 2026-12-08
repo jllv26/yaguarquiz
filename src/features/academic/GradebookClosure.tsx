@@ -33,6 +33,7 @@ export function GradebookClosure({ subjectId, mode = 'banner' }: { subjectId: st
       await Promise.all([
         qc.invalidateQueries({ queryKey: ['gradebook-status', subjectId] }),
         qc.invalidateQueries({ queryKey: ['gradebook', subjectId] }),
+        qc.invalidateQueries({ queryKey: ['closing', subjectId] }),
       ])
       toast.success(action === 'close' ? 'Libreta cerrada' : 'Libreta reabierta', action === 'close' ? 'Ya no se pueden cambiar notas ni asistencia.' : 'Recuerde cerrarla otra vez al corregir.')
       setMode(null)
