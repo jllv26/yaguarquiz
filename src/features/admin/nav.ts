@@ -17,6 +17,7 @@ import {
   Megaphone,
   Activity,
   CalendarDays,
+  Coins,
   MessagesSquare,
 } from 'lucide-react'
 
@@ -57,6 +58,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Evaluar con YaguarQuiz',
     items: [
+      { to: '/admin/curso/monedas', label: 'Monedas y premios', icon: Coins, keywords: 'gamificacion insignias canjes ranking londra' },
       { to: '/admin/evaluaciones', label: 'Evaluaciones', icon: ClipboardList, keywords: 'preguntas quiz examen' },
       { to: '/admin/actividades', label: 'Actividades', icon: Gamepad2, keywords: 'juegos sopa crucigrama' },
       { to: '/admin/exposiciones', label: 'Exposiciones', icon: Presentation, keywords: 'pares grupos' },

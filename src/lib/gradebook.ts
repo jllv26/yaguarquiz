@@ -69,6 +69,8 @@ export interface GbData {
   submissions?: { detail_id: string; student_id: string; submitted_at: string }[]
   /** reglas de alerta del seguimiento (0040) */
   alert_rules?: { attendance: number; missing: number; grade: number } | null
+  /** competencias y sus evidencias (0041) */
+  competencies?: { id: string; code: string; description: string; links: { item_id: string | null; detail_id: string | null; session_id: string | null }[] }[]
 }
 
 const DAY = 86_400_000

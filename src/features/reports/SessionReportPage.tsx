@@ -53,6 +53,7 @@ import { TERM_LABEL } from '../academic/gradingDefaults'
 import { AvatarBubble } from '../live/LiveBits'
 import { useAutoSync } from './useAutoSync'
 import { ResearchGrader, useResearch } from './ResearchGrader'
+import { ItemAnalysisPanel } from './ItemAnalysisPanel'
 
 type Tab = 'students' | 'questions' | 'absent' | 'research'
 const roster0 = (s: SessionReport['session']) => s.identification === 'roster'
@@ -177,7 +178,12 @@ function Report({ rep, tab, setTab, refresh }: { rep: SessionReport; tab: Tab; s
 
       {tab === 'research' && <ResearchGrader sessionId={s.id} onGraded={refresh} />}
       {tab === 'students' && <StudentsTable rep={rep} onDetail={setDetail} onAdjust={setAdjust} />}
-      {tab === 'questions' && <QuestionsList rep={rep} />}
+      {tab === 'questions' && (
+        <div className="flex flex-col gap-3">
+          {rep.session.mode !== 'live' || rep.students.length >= 6 ? <ItemAnalysisPanel rep={rep} /> : null}
+          <QuestionsList rep={rep} />
+        </div>
+      )}
       {tab === 'absent' && (
         <SolidCard className="p-5">
           {rep.absent.length ? (
