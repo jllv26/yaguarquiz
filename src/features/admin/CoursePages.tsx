@@ -1,4 +1,4 @@
-import { BookOpenCheck, CalendarClock, FileText, History, Layers, Calculator, BookMarked, Pencil, Trash2, Users, GraduationCap } from 'lucide-react'
+import { BookOpenCheck, CalendarClock, FileText, History, Layers, Calculator, BookMarked, ListChecks, Pencil, Trash2, Users, GraduationCap, ScrollText } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '../../components/ui/Button'
@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn'
 import { SubjectModal } from '../academic/AcademicModals'
 import { AttendanceTab, LeavesTab } from '../academic/AttendanceTab'
 import { AuditTab } from '../academic/AuditTab'
+import { RubricsTab } from '../academic/RubricsTab'
 import { GradebookTab } from '../academic/GradebookTab'
 import { GradingTab } from '../academic/GradingTab'
 import { ScheduleTab } from '../academic/ScheduleTab'
@@ -102,6 +103,7 @@ const GRADE_VIEWS = [
   { id: 'libreta', label: 'Libreta', icon: BookOpenCheck },
   { id: 'estructura', label: 'Estructura y rubros', icon: Layers },
   { id: 'plan', label: 'Plan de calificación', icon: Calculator },
+  { id: 'rubricas', label: 'Rúbricas', icon: ListChecks },
   { id: 'historial', label: 'Historial de cambios', icon: History },
 ] as const
 type GradeView = (typeof GRADE_VIEWS)[number]['id']
@@ -119,17 +121,25 @@ export function CourseGradesPage() {
             title="Calificaciones"
             subtitle={courseSubtitle(c)}
             actions={
-              <Link to={`/acta/${c.id}`} target="_blank">
-                <Button variant="secondary" size="sm">
-                  <FileText className="size-4" /> Generar acta (PDF)
-                </Button>
-              </Link>
+              <>
+                <Link to={`/boletin/${c.id}`} target="_blank">
+                  <Button variant="secondary" size="sm" title="Una hoja por estudiante con el detalle de sus notas y su asistencia">
+                    <ScrollText className="size-4" /> Boletines (PDF)
+                  </Button>
+                </Link>
+                <Link to={`/acta/${c.id}`} target="_blank">
+                  <Button variant="secondary" size="sm">
+                    <FileText className="size-4" /> Generar acta (PDF)
+                  </Button>
+                </Link>
+              </>
             }
           />
           <Segmented items={GRADE_VIEWS} value={view} onChange={go} />
           {view === 'libreta' && <GradebookTab key={c.id} subjectId={c.id} />}
           {view === 'estructura' && <StructureTab key={c.id} subjectId={c.id} onOpenTab={(t) => (t === 'horario' ? undefined : go(t))} />}
           {view === 'plan' && <GradingTab key={c.id} subjectId={c.id} />}
+          {view === 'rubricas' && <RubricsTab />}
           {view === 'historial' && <AuditTab key={c.id} subjectId={c.id} />}
         </>
       )}

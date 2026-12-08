@@ -86,6 +86,10 @@ console.log('▶ Libreta y «Mis notas»')
 const gb = await rpc(host, 'gradebook', [subj.id])
 check(gb.details?.length === 2 && gb.detail_scores?.length >= 3 && gb.terms?.[0]?.name === 'Primer parcial', 'la libreta trae detalles, notas y parciales')
 check(gb.item_meta?.some((m) => m.kind === 'extra'), 'la libreta trae el tipo de cada rubro')
+// (0038) los detalles nuevos empiezan sin publicar: el estudiante no los ve hasta publicarlos
+const pg0 = await rpc(anon, 'portal_grades', [subj.portal_code, st[0].code, null])
+check(pg0.ok && pg0.details.length === 0, '«Mis notas» no muestra detalles sin publicar')
+await rpc(host, 'publish_details', [gb.details.map((d) => d.id), true])
 const pg1 = await rpc(anon, 'portal_grades', [subj.portal_code, st[0].code, null])
 check(pg1.ok && pg1.detail_scores.every((x) => x.student_id === st[0].id) && pg1.detail_scores.length === 2, '«Mis notas» solo trae las notas del propio estudiante')
 

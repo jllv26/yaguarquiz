@@ -118,7 +118,14 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
                                     ) : x.status === 'missing' ? (
                                       <span className="text-uap-red">0 · no presentaste</span>
                                     ) : x.points !== null ? (
-                                      `${fmt(Number(x.points))} / ${fmt(Number(det?.max_points))}`
+                                      <>
+                                        {fmt(Number(x.points))} / {fmt(Number(det?.max_points))}
+                                        {!!x.lateDays && det?.late_policy === 'penalty' && Number(det.late_penalty) > 0 && (
+                                          <span className="ml-1 text-xs font-semibold text-uap-red">
+                                            −{fmt(Math.min(100, Number(det.late_penalty) * x.lateDays))} % por atraso
+                                          </span>
+                                        )}
+                                      </>
                                     ) : x.grade === 0 ? (
                                       <span className="text-uap-red">0 · venció</span>
                                     ) : (

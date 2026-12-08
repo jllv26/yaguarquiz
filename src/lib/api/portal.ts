@@ -88,3 +88,30 @@ export const portalRequestLeave = (code: string, ru: string, ci: string, v: { st
     p_kind: v.kind,
     p_reason: v.reason,
   })
+
+// ---------------------------------------------------------------- Yaguar UAP · tareas con entrega (0038)
+export interface PortalTask {
+  id: string
+  title: string
+  description: string | null
+  category: string
+  term: number
+  max_points: number
+  due_at: string | null
+  closed: boolean
+  late_policy: 'accept' | 'penalty' | 'reject'
+  late_penalty: number
+  submission: { link: string; note: string | null; submitted_at: string; attempts: number } | null
+  score: { points: number | null; status: 'graded' | 'missing' | 'excused'; feedback: string | null } | null
+}
+export const portalTasks = (code: string, ru: string, ci: string) =>
+  rpc<{ ok: true; gradebook_closed: boolean; tasks: PortalTask[] } | { ok: false; error: 'code' | 'ru' | 'ci' | 'locked' }>('portal_tasks', { p_code: code, p_ru: ru, p_ci: ci || null })
+export const portalSubmit = (code: string, ru: string, ci: string, detail: string, link: string, note: string) =>
+  rpc<{ ok: true; submitted_at: string; late: boolean; attempts: number } | { ok: false; error: 'code' | 'ru' | 'ci' | 'locked' | 'task' | 'closed' | 'late' | 'graded' | 'link' }>('portal_submit', {
+    p_code: code,
+    p_ru: ru,
+    p_ci: ci || null,
+    p_detail: detail,
+    p_link: link,
+    p_note: note || null,
+  })

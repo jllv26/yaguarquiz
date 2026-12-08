@@ -38,11 +38,16 @@ function useKpis(data: GbData | undefined) {
     const atRisk = evaluated > 0 ? rows.filter((r) => (r.final / evaluated) * maxScore < pass) : []
     const passed = rows.filter((r) => r.passed).length
     const now = Date.now()
-    const toGrade = (data.details ?? []).filter((d) => !d.closed && d.due_at && new Date(d.due_at).getTime() <= now)
+    const scored = new Set((data.detail_scores ?? []).map((x) => `${x.detail_id}|${x.student_id}`))
+    // entregas desde Mi aula que todavía no tienen nota, por detalle
+    const toReview = new Map<string, number>()
+    for (const x of data.submissions ?? []) if (!scored.has(`${x.detail_id}|${x.student_id}`)) toReview.set(x.detail_id, (toReview.get(x.detail_id) ?? 0) + 1)
+    const reviews = [...toReview].map(([id, n]) => ({ id, n, title: (data.details ?? []).find((d) => d.id === id)?.title ?? 'Detalle' }))
+    const toGrade = (data.details ?? []).filter((d) => !d.closed && d.due_at && new Date(d.due_at).getTime() <= now && !toReview.has(d.id))
     const att = data.attendance ?? []
     const held = att.reduce((a, x) => a + x.held, 0)
     const attended = att.reduce((a, x) => a + x.attended, 0)
-    return { n, avg, passed, atRisk, evaluated, maxScore, pass, toGrade, attendance: held ? (attended / held) * 100 : null, rows }
+    return { n, avg, passed, atRisk, evaluated, maxScore, pass, toGrade, reviews, attendance: held ? (attended / held) * 100 : null, rows }
   }, [data])
 }
 
@@ -85,7 +90,16 @@ function CourseBody({ id }: { id: string }) {
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Indicadores del curso">
         <Kpi label="Estudiantes" value={k ? String(k.n) : String(gb.data?.students.length ?? 0)} icon={<Users className="size-4" />} />
         <Kpi label="Promedio acumulado" value={k?.evaluated ? fmt(k.avg) : '—'} hint={k?.evaluated ? `sobre ${fmt(k.evaluated)} pts evaluados` : 'sin notas todavía'} />
-        <Kpi label="Aprobados" value={k?.evaluated ? `${k.passed}` : '—'} hint={k?.evaluated && k.n ? `${Math.round((k.passed / k.n) * 100)} % · nota final ≥ ${k.pass}` : `nota final ≥ ${k?.pass ?? 51}`} tone="green" />
+        {k && k.evaluated >= k.maxScore ? (
+          <Kpi label="Aprobados" value={`${k.passed}`} hint={k.n ? `${Math.round((k.passed / k.n) * 100)} % · nota final ≥ ${k.pass}` : undefined} tone="green" />
+        ) : (
+          <Kpi
+            label="Van aprobando"
+            value={k?.evaluated ? `${k.n - k.atRisk.length}` : '—'}
+            hint={k?.evaluated ? `${Math.round(((k.n - k.atRisk.length) / Math.max(1, k.n)) * 100)} % con lo evaluado hasta hoy` : 'sin notas todavía'}
+            tone="green"
+          />
+        )}
         <Kpi
           label="En riesgo"
           value={k ? String(k.atRisk.length) : '—'}
@@ -104,6 +118,16 @@ function CourseBody({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Por atender" icon={<ClipboardCheck className="size-4" />}>
           <ul className="divide-y divide-line text-sm">
+            {(k?.reviews ?? []).slice(0, 6).map((d) => (
+              <li key={`r${d.id}`} className="flex items-center justify-between gap-2 py-2">
+                <span className="min-w-0 truncate">
+                  <b className="font-semibold">{d.n}</b> {d.n === 1 ? 'entrega' : 'entregas'} por calificar · {d.title}
+                </span>
+                <Link to="/admin/curso/calificaciones?vista=estructura" className="shrink-0 text-xs font-semibold text-[#1F3864] hover:underline dark:text-sky-300">
+                  Calificar
+                </Link>
+              </li>
+            ))}
             {(k?.toGrade ?? []).slice(0, 6).map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-2 py-2">
                 <span className="min-w-0 truncate">{d.title}</span>
@@ -123,7 +147,7 @@ function CourseBody({ id }: { id: string }) {
                 </Link>
               </li>
             ))}
-            {!k?.toGrade.length && !pendingLeaves.length && <li className="py-3 text-ink-soft">Nada pendiente. ¡Todo al día!</li>}
+            {!k?.toGrade.length && !k?.reviews.length && !pendingLeaves.length && <li className="py-3 text-ink-soft">Nada pendiente. ¡Todo al día!</li>}
           </ul>
         </Panel>
 

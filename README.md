@@ -261,6 +261,17 @@ Nota final = peso del docente × su nota + el resto × promedio de los compañer
 
 ---
 
+## Tareas con entrega, rúbricas y publicación de notas
+
+- **Detalles con entrega:** al crear un detalle (Calificaciones → Estructura y rubros) marque «Los estudiantes entregan desde Mi aula».
+  El estudiante pega un enlace (Drive, YouTube, Canva…) en **Mi aula → Tareas**; usted lo ve al calificar, con la fecha y los días de atraso.
+- **Atrasos:** por detalle, «se recibe sin descuento», «con descuento de N % por día» (la libreta lo aplica sola) o «no se recibe fuera de plazo».
+  Lo entregado y aún sin nota queda **pendiente** (no cuenta 0), y no se puede finalizar la revisión con entregas sin calificar.
+- **Rúbricas:** Calificaciones → Rúbricas. Se asignan a un detalle y al calificar se elige un nivel por criterio; la nota se calcula sola.
+- **Publicar:** los detalles nuevos empiezan **sin publicar**; el estudiante ve la nota (y su comentario) cuando usted presiona
+  «Guardar y publicar», el botón «Sin publicar/Publicada» del detalle o «Publicar notas del parcial».
+- **Importar notas desde Excel** (columnas RU y Nota) y **boletines en PDF** (una hoja por estudiante) desde Calificaciones.
+
 ## Sonido, temas y accesibilidad
 
 - **Sonido 100 % generado en el navegador** (Web Audio): música de sala (marimba amazónica) y de pregunta, 3‑2‑1, tic-tac

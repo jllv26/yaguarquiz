@@ -149,7 +149,9 @@ class H(BaseHTTPRequestHandler):
             return self.reply(200, r)
         if u.path == '/rest/v1/grading_plans' and self.teacher:
             r = admin('''select json_build_object('id', gp.id, 'subject_id', gp.subject_id, 'pass_mark', gp.pass_mark, 'max_score', gp.max_score,
-                           'grading_items', (select coalesce(json_agg(row_to_json(gi)), '[]') from public.grading_items gi where gi.plan_id = gp.id))
+                           'grading_items', (select coalesce(json_agg(to_jsonb(gi) || jsonb_build_object('grading_details',
+                               (select coalesce(json_agg(row_to_json(d)), '[]') from public.grading_details d where d.item_id = gi.id))), '[]')
+                             from public.grading_items gi where gi.plan_id = gp.id))
                          from public.grading_plans gp where gp.subject_id::text = %s''', [eq('subject_id')])
             row = r[0][0] if r else None
             return self.reply(200, row if self.single() else ([row] if row else []))
@@ -181,6 +183,17 @@ class H(BaseHTTPRequestHandler):
                          from public.subjects s left join public.periods p on p.id = s.period_id left join public.academic_years y on y.id = p.academic_year_id
                         where s.teacher_id = %s and (%s::text is null or s.id::text = %s)''', [UID, eq('id'), eq('id')])[0][0]
             return self.reply(200, (r[0] if r else None) if self.single() else r)
+        # Yaguar UAP: lista del curso, notas y entregas de un detalle, rúbricas
+        if u.path == '/rest/v1/enrollments' and self.teacher and eq('subject_id'):
+            r = admin('''select coalesce(json_agg(json_build_object('active', e.active, 'students', to_jsonb(st) - 'teacher_id')), '[]')
+                         from public.enrollments e join public.students st on st.id = e.student_id where e.subject_id::text = %s''', [eq('subject_id')])[0][0]
+            return self.reply(200, r)
+        if u.path in ('/rest/v1/detail_scores', '/rest/v1/submissions') and self.teacher and eq('detail_id'):
+            r = admin(f'''select coalesce(json_agg(row_to_json(x)), '[]') from public.{u.path.rsplit('/', 1)[1]} x where x.detail_id::text = %s''', [eq('detail_id')])[0][0]
+            return self.reply(200, r)
+        if u.path == '/rest/v1/rubrics' and self.teacher:
+            r = admin('''select coalesce(json_agg(row_to_json(x) order by x.title), '[]') from public.rubrics x where x.teacher_id = %s''', [UID])[0][0]
+            return self.reply(200, r)
         if u.path == '/rest/v1/teacher_settings' and self.teacher:
             r = admin('select row_to_json(t) from public.teacher_settings t where teacher_id = %s', [UID])
             row = r[0][0] if r else None
