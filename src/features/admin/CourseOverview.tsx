@@ -10,6 +10,7 @@ import { useLeaves } from '../../lib/api/attendance'
 import { useGradebook } from '../../lib/api/reports'
 import { cn } from '../../lib/cn'
 import { computeGradebook, type GbData } from '../../lib/gradebook'
+import { ALERT_LABEL, followUp } from '../../lib/followup'
 import { friendlyError, supabase } from '../../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { useGradebookClosure } from '../academic/GradebookClosure'
@@ -47,7 +48,8 @@ function useKpis(data: GbData | undefined) {
     const att = data.attendance ?? []
     const held = att.reduce((a, x) => a + x.held, 0)
     const attended = att.reduce((a, x) => a + x.attended, 0)
-    return { n, avg, passed, atRisk, evaluated, maxScore, pass, toGrade, reviews, attendance: held ? (attended / held) * 100 : null, rows }
+    const follow = followUp(data, data.alert_rules).rows.filter((r) => r.level !== 'ok')
+    return { n, avg, passed, atRisk, follow, evaluated, maxScore, pass, toGrade, reviews, attendance: held ? (attended / held) * 100 : null, rows }
   }, [data])
 }
 
@@ -102,9 +104,9 @@ function CourseBody({ id }: { id: string }) {
         )}
         <Kpi
           label="En riesgo"
-          value={k ? String(k.atRisk.length) : '—'}
-          hint={k?.evaluated ? `con ${fmt(k.evaluated)} pts evaluados` : 'sin notas todavía'}
-          tone={k && k.atRisk.length ? 'red' : undefined}
+          value={k ? String(k.follow.filter((r) => r.level === 'risk').length) : '—'}
+          hint={k ? `${k.follow.filter((r) => r.level === 'watch').length} más requieren atención` : 'sin notas todavía'}
+          tone={k && k.follow.some((r) => r.level === 'risk') ? 'red' : undefined}
         />
         <Kpi label="Asistencia" value={k?.attendance != null ? `${fmt(k.attendance)} %` : '—'} hint="promedio del curso" icon={<CalendarCheck2 className="size-4" />} />
       </section>
@@ -151,23 +153,31 @@ function CourseBody({ id }: { id: string }) {
           </ul>
         </Panel>
 
-        <Panel title="Estudiantes en riesgo" icon={<AlertTriangle className="size-4 text-[#8B1A1A]" />}>
-          {k && k.atRisk.length ? (
-            <ul className="divide-y divide-line text-sm">
-              {[...k.atRisk]
-                .sort((a, b) => a.final - b.final)
-                .slice(0, 8)
-                .map((r) => (
-                  <li key={r.student.id} className="flex items-center justify-between gap-2 py-2">
-                    <span className="min-w-0 truncate">{r.student.name}</span>
-                    <span className="tabular shrink-0 font-semibold text-[#8B1A1A] dark:text-red-300">
-                      {fmt(r.final)} / {fmt(k.evaluated)}
-                    </span>
-                  </li>
-                ))}
-            </ul>
+        <Panel title="Seguimiento" icon={<AlertTriangle className="size-4 text-[#8B1A1A]" />}>
+          {k && k.follow.length ? (
+            <>
+              <ul className="divide-y divide-line text-sm">
+                {[...k.follow]
+                  .sort((a, b) => (a.level === b.level ? (a.current ?? 0) - (b.current ?? 0) : a.level === 'risk' ? -1 : 1))
+                  .slice(0, 7)
+                  .map((r) => (
+                    <li key={r.row.student.id} className="flex items-center justify-between gap-2 py-2">
+                      <span className="min-w-0">
+                        <span className="block truncate">{r.row.student.name}</span>
+                        <span className="block truncate text-xs text-ink-soft">{r.alerts.map((a) => ALERT_LABEL[a]).join(' · ') || 'Ya no le alcanza para aprobar'}</span>
+                      </span>
+                      <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold', r.level === 'risk' ? 'bg-[#8B1A1A]/10 text-[#8B1A1A] dark:text-red-300' : 'bg-[#C9A23A]/20 text-[#7a5e12] dark:text-amber-200')}>
+                        {r.level === 'risk' ? 'En riesgo' : 'Atención'}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+              <Link to="/admin/curso/seguimiento" className="mt-2 inline-block text-xs font-semibold text-[#1F3864] hover:underline dark:text-sky-300">
+                Ver seguimiento completo ({k.follow.length}) →
+              </Link>
+            </>
           ) : (
-            <p className="py-3 text-sm text-ink-soft">{k?.evaluated ? 'Nadie va por debajo de la nota de aprobación.' : 'Aparecerán cuando haya notas registradas.'}</p>
+            <p className="py-3 text-sm text-ink-soft">{k?.evaluated ? 'Nadie con alertas: asistencia, entregas y notas al día.' : 'Aparecerán cuando haya notas o asistencia registradas.'}</p>
           )}
         </Panel>
       </div>

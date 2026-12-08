@@ -282,6 +282,16 @@ Nota final = peso del docente × su nota + el resto × promedio de los compañer
   (no llega a quien ya entregó), nota publicada con su comentario, licencia respondida, avisos marcados «por correo» y
   respuestas a consultas que el estudiante no leyó en 15 minutos. Cada estudiante recibe un solo correo con todo lo pendiente.
 
+## Seguimiento temprano y calendario
+
+- **Seguimiento** (Curso → Seguimiento): cada estudiante con su asistencia, trabajos vencidos sin entregar, nota con lo evaluado
+  y **cuánto le falta para aprobar**; estado «Al día / Atención / En riesgo» según las **reglas** del curso (por defecto 75 %
+  de asistencia, 2 trabajos sin entregar, 51 sobre 100). Permite enviar un **mensaje de seguimiento** personalizado a varios a la vez
+  (llega a Mi aula → Consultar y, si no lo leen, por correo).
+- **Mi aula → Mis notas** muestra «¿Cuánto me falta para aprobar?» y avisa si la asistencia está bajo el mínimo.
+- **Calendario** (Curso → Calendario): parciales, entregas, evaluaciones programadas y feriados; cada fecha se agrega a Google
+  Calendar o se descarga todo en .ics. En **Mi aula → Tareas** el estudiante agrega sus entregas a su calendario (con recordatorio).
+
 ## Sonido, temas y accesibilidad
 
 - **Sonido 100 % generado en el navegador** (Web Audio): música de sala (marimba amazónica) y de pregunta, 3‑2‑1, tic-tac

@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
-import { CheckCircle2, Clock, Trophy } from 'lucide-react'
+import { CalendarX2, CheckCircle2, Clock, Target, Trophy } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { Skeleton } from '../../components/ui/Field'
 import { portalGrades } from '../../lib/api/portal'
 import { cn } from '../../lib/cn'
 import { computeGradebook } from '../../lib/gradebook'
+import { followUp } from '../../lib/followup'
 
 const TERM = ['', 'Primer parcial', 'Segundo parcial', 'Tercer parcial', 'Cuarto parcial']
 const fmt = (n: number) => n.toLocaleString('es-BO', { maximumFractionDigits: 2 })
@@ -51,6 +52,8 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
           </p>
         </div>
       </Card>
+
+      <GoalCard f={followUp(d, d.alert_rules)} />
 
       {active
         .slice()
@@ -180,5 +183,55 @@ export function MyGrades({ code, ru, ci }: { code: string; ru: string; ci: strin
         {active.length < terms.length && ' Las notas de los parciales anteriores están en la libreta oficial del docente.'}
       </p>
     </div>
+  )
+}
+
+/** «¿Cuánto me falta para aprobar?» y aviso de asistencia, con las reglas del docente. */
+function GoalCard({ f }: { f: ReturnType<typeof followUp> }) {
+  const r = f.rows[0]
+  if (!r) return null
+  const n = r.needed
+  const tone =
+    n.state === 'passed' ? 'bg-uap-green/10 text-uap-green' : n.state === 'possible' ? 'bg-uap-blue/8 text-uap-blue dark:text-game-electric' : 'bg-uap-red/10 text-uap-red'
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-start gap-3">
+        <span className={cn('grid size-12 shrink-0 place-items-center rounded-2xl', tone)}>
+          <Target className="size-6" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">¿Cuánto me falta para aprobar?</p>
+          {n.state === 'passed' ? (
+            <p className="font-display text-xl font-black text-uap-green">¡Ya tienes los {fmt(f.pass)} puntos para aprobar!</p>
+          ) : n.state === 'closed' ? (
+            <p className="font-display text-xl font-black text-uap-red">Te faltaron {fmt(n.points)} puntos. Habla con tu docente.</p>
+          ) : n.state === 'impossible' ? (
+            <p className="font-display text-lg font-black text-uap-red">
+              Te faltan {fmt(n.points)} puntos y solo quedan {fmt(n.remaining)} por ganar. Habla con tu docente cuanto antes.
+            </p>
+          ) : (
+            <>
+              <p className="font-display text-xl font-black">
+                Te faltan <span className="tabular-nums">{fmt(n.points)}</span> puntos de los <span className="tabular-nums">{fmt(n.remaining)}</span> que quedan
+              </p>
+              <p className="text-sm text-ink-soft">
+                Necesitas un promedio de <b className="text-ink">{fmt(n.pct ?? 0)} sobre 100</b> en lo que falta{n.state === 'hard' ? ': ¡a ponerle garra!' : '.'}
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+      {r.alerts.includes('attendance') && (
+        <p className="flex items-center gap-2 rounded-xl bg-uap-red/10 px-3 py-2 text-sm font-semibold text-uap-red">
+          <CalendarX2 className="size-4 shrink-0" /> Tu asistencia es {fmt(r.attendancePct ?? 0)} % (mínimo {fmt(f.rules.attendance)} %). Si faltaste por un motivo
+          justificado, pide una licencia en Asistencia.
+        </p>
+      )}
+      {r.missing.length > 0 && (
+        <p className="text-sm text-ink-soft">
+          No entregaste: <b className="text-ink">{r.missing.map((m) => m.title).join(', ')}</b> (cuentan 0).
+        </p>
+      )}
+    </Card>
   )
 }

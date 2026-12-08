@@ -15,6 +15,8 @@ import {
   Users,
   Contact,
   Megaphone,
+  Activity,
+  CalendarDays,
   MessagesSquare,
 } from 'lucide-react'
 
@@ -43,6 +45,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/curso/estudiantes', label: 'Estudiantes', icon: Users, keywords: 'lista inscritos excel' },
       { to: '/admin/curso/asistencia', label: 'Asistencia', icon: CalendarCheck2, keywords: 'tomar lista faltas clases' },
       { to: '/admin/curso/calificaciones', label: 'Calificaciones', icon: BookOpenCheck, keywords: 'notas libreta rubros parcial acta' },
+      { to: '/admin/curso/seguimiento', label: 'Seguimiento', icon: Activity, keywords: 'riesgo alertas aprobar faltas pendientes' },
+      { to: '/admin/curso/calendario', label: 'Calendario', icon: CalendarDays, keywords: 'fechas entregas examenes feriados google' },
       { to: '/admin/curso/tareas', label: 'Trabajos y tareas', icon: FolderKanban, keywords: 'tareas examenes entregas' },
       { to: '/admin/curso/licencias', label: 'Licencias', icon: FileCheck2, keywords: 'permisos justificacion' },
       { to: '/admin/curso/avisos', label: 'Avisos', icon: Megaphone, keywords: 'tablon anuncios comunicados whatsapp correo' },
