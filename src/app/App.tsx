@@ -33,6 +33,7 @@ const CourseLeavesPage = coursePage('CourseLeavesPage')
 const CourseSettingsPage = coursePage('CourseSettingsPage')
 const OldSubjectRedirect = coursePage('OldSubjectRedirect')
 const ActaPage = lazy(() => import('../features/academic/ActaPage').then((m) => ({ default: m.ActaPage })))
+const BoletinPage = lazy(() => import('../features/academic/BoletinPage').then((m) => ({ default: m.BoletinPage })))
 const ActivitiesPage = lazy(() => import('../features/activities/ActivitiesPage').then((m) => ({ default: m.ActivitiesPage })))
 const ActivityEditorPage = lazy(() => import('../features/activities/ActivityEditorPage').then((m) => ({ default: m.ActivityEditorPage })))
 const PresentationPlayPage = lazy(() => import('../features/presentations/PresentationPlayPage').then((m) => ({ default: m.PresentationPlayPage })))
@@ -78,6 +79,7 @@ export function App() {
             <Route path="/host/:id" element={<HostPage />} />
             <Route path="/reporte/:id/imprimir" element={<ReportPrint />} />
             <Route path="/acta/:id" element={<ActaPage />} />
+            <Route path="/boletin/:id" element={<BoletinPage />} />
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<CourseOverview />} />
               <Route path="curso/estudiantes" element={<CourseStudentsPage />} />

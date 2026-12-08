@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeGradebook, type GbData } from '../../src/lib/gradebook'
+import { computeGradebook, lateDays, lateFactor, type GbData } from '../../src/lib/gradebook'
 
 const base: GbData = {
   subject: { id: 's', code: 'TSOS 023', parallel: 'A', name: 'TIC', career: null, period: 'II/2026' },
@@ -154,5 +154,41 @@ describe('Yaguar UAP: detalles, extras y tope', () => {
   })
   it('un rubro extra sin nota no deja la libreta como pendiente', () => {
     expect(luis.pending).toBe(0)
+  })
+})
+
+describe('entregas con atraso (0038)', () => {
+  const base0 = {
+    subject: { id: 's', code: 'X', parallel: 'A', name: 'X', career: null, period: null },
+    plan: { id: 'p', pass_mark: 51, max_score: 100, items: [{ id: 'i', term: 1, category: 'Trabajos', weight: 100, source: 'manual' as const }] },
+    students: [{ id: 'a', code: '1', name: 'A' }, { id: 'b', code: '2', name: 'B' }],
+    sessions: [],
+    grades: [],
+    manual: [],
+  }
+  const due = '2026-12-01T23:59:00Z'
+  it('descuenta el % por cada día de atraso y deja pendiente lo entregado sin calificar', () => {
+    const { rows } = computeGradebook(
+      {
+        ...base0,
+        details: [{ id: 'd', item_id: 'i', title: 'Infografía', max_points: 10, due_at: due, closed: false, late_policy: 'penalty', late_penalty: 10 }],
+        detail_scores: [{ detail_id: 'd', student_id: 'a', points: 10, status: 'graded' }],
+        submissions: [
+          { detail_id: 'd', student_id: 'a', submitted_at: '2026-12-03T10:00:00Z' },
+          { detail_id: 'd', student_id: 'b', submitted_at: '2026-12-02T10:00:00Z' },
+        ],
+      },
+      new Date('2026-12-08T12:00:00Z'),
+    )
+    // 2 días de atraso × 10 % = 20 % de descuento
+    expect(rows[0].final).toBe(80)
+    expect(rows[0].cells.i.details[0].lateDays).toBe(2)
+    // entregó pero aún no tiene nota: no cuenta como 0
+    expect(rows[1].cells.i.contribution).toBeNull()
+  })
+  it('sin política de descuento la nota queda igual', () => {
+    expect(lateFactor({ late_policy: 'accept', late_penalty: 10, due_at: due }, '2026-12-05T00:00:00Z')).toBe(1)
+    expect(lateFactor({ late_policy: 'penalty', late_penalty: 30, due_at: due }, '2026-12-10T00:00:00Z')).toBe(0)
+    expect(lateDays(due, '2026-12-01T20:00:00Z')).toBe(0)
   })
 })

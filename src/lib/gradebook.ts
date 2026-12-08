@@ -30,6 +30,13 @@ export interface GbDetail {
   allow_submission?: boolean
   description?: string | null
   sort_order?: number
+  /** 0038: notas visibles para los estudiantes */
+  published?: boolean
+  /** 0038: qué pasa con una entrega fuera de plazo */
+  late_policy?: 'accept' | 'penalty' | 'reject'
+  /** 0038: % que se descuenta por cada día de atraso (política «penalty») */
+  late_penalty?: number
+  rubric_id?: string | null
 }
 export interface GbDetailScore {
   detail_id: string
@@ -58,6 +65,21 @@ export interface GbData {
   detail_scores?: GbDetailScore[]
   /** asistencia por parcial (0036): clases tomadas y asistidas (presente, atraso o licencia) */
   attendance?: { term: number; student_id: string; held: number; attended: number }[]
+  /** entregas desde Mi aula (0038): solo la fecha, para el atraso */
+  submissions?: { detail_id: string; student_id: string; submitted_at: string }[]
+}
+
+const DAY = 86_400_000
+/** Días de atraso de una entrega (0 si llegó a tiempo); cada día empezado cuenta. */
+export function lateDays(dueAt: string | null | undefined, submittedAt: string | null | undefined) {
+  if (!dueAt || !submittedAt) return 0
+  const diff = new Date(submittedAt).getTime() - new Date(dueAt).getTime()
+  return diff > 0 ? Math.ceil(diff / DAY) : 0
+}
+/** Factor que queda tras el descuento por atraso (1 = sin descuento). */
+export function lateFactor(x: Pick<GbDetail, 'late_policy' | 'late_penalty' | 'due_at'>, submittedAt: string | null | undefined) {
+  if (x.late_policy !== 'penalty' || !x.late_penalty) return 1
+  return Math.max(0, 1 - (Number(x.late_penalty) * lateDays(x.due_at, submittedAt)) / 100)
 }
 export interface GbCell {
   /** promedio sobre 100 (null = pendiente) */
@@ -69,7 +91,7 @@ export interface GbCell {
   /** asistencia del parcial (solo rubros de asistencia) */
   attendance?: { held: number; attended: number; grade: number } | null
   /** nota de cada detalle sobre 100 (null = todavía sin nota) */
-  details: { detail_id: string; grade: number | null; points: number | null; status: GbDetailScore['status'] | null }[]
+  details: { detail_id: string; grade: number | null; points: number | null; status: GbDetailScore['status'] | null; submitted?: boolean; lateDays?: number }[]
 }
 export interface GbRow {
   student: GbData['students'][number]
@@ -104,6 +126,7 @@ export function computeGradebook(d: GbData, now: Date = new Date()): { rows: GbR
   const details = d.details ?? []
   const dScore = new Map((d.detail_scores ?? []).map((x) => [`${x.detail_id}|${x.student_id}`, x]))
   const attOf = new Map((d.attendance ?? []).map((a) => [`${a.term}|${a.student_id}`, a]))
+  const subOf = new Map((d.submissions ?? []).map((x) => [`${x.detail_id}|${x.student_id}`, x.submitted_at]))
   const detailDone = (x: GbDetail) => x.closed || (!!x.due_at && new Date(x.due_at) <= now)
 
   const rows = d.students.map((student) => {
@@ -128,9 +151,11 @@ export function computeGradebook(d: GbData, now: Date = new Date()): { rows: GbR
         let grade: number | null = null
         if (sc?.status === 'excused') grade = null
         else if (sc?.status === 'missing') grade = 0
-        else if (sc && sc.points !== null && sc.points !== undefined) grade = (Number(sc.points) / max) * 100
-        else if (detailDone(x)) grade = 0
-        dets.push({ detail_id: x.id, grade: grade === null ? null : r2(grade), points: sc?.points ?? null, status: sc?.status ?? null })
+        else if (sc && sc.points !== null && sc.points !== undefined) grade = (Number(sc.points) / max) * 100 * lateFactor(x, subOf.get(`${x.id}|${student.id}`))
+        // vencido sin nota: 0, salvo que haya entregado y falte calificar (queda pendiente)
+        else if (detailDone(x) && !subOf.has(`${x.id}|${student.id}`)) grade = 0
+        const sub = subOf.get(`${x.id}|${student.id}`)
+        dets.push({ detail_id: x.id, grade: grade === null ? null : r2(grade), points: sc?.points ?? null, status: sc?.status ?? null, submitted: !!sub, lateDays: lateDays(x.due_at, sub) })
         if (grade !== null) counted.push(grade)
       }
       const manual = manualOf.get(`${it.id}|${student.id}`)

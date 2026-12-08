@@ -35,6 +35,17 @@ export interface Detail {
   closed: boolean
   allow_submission: boolean
   sort_order: number
+  /** 0038 */
+  published: boolean
+  late_policy: LatePolicy
+  late_penalty: number
+  rubric_id: string | null
+}
+export type LatePolicy = 'accept' | 'penalty' | 'reject'
+export const LATE_LABEL: Record<LatePolicy, string> = {
+  accept: 'Se recibe sin descuento',
+  penalty: 'Se recibe con descuento por día',
+  reject: 'No se recibe fuera de plazo',
 }
 export interface StructureItem {
   id: string
@@ -115,6 +126,7 @@ function useInvalidate(subjectId: string) {
     void qc.invalidateQueries({ queryKey: ['gradebook', subjectId] })
     void qc.invalidateQueries({ queryKey: ['plan', subjectId] })
     void qc.invalidateQueries({ queryKey: ['detail-scores'] })
+    void qc.invalidateQueries({ queryKey: ['submissions'] })
   }
 }
 
@@ -143,6 +155,9 @@ export function useSaveDetail(subjectId: string) {
         max_points: d.max_points,
         due_at: d.due_at || null,
         allow_submission: d.allow_submission ?? false,
+        ...(d.late_policy !== undefined ? { late_policy: d.late_policy, late_penalty: d.late_policy === 'penalty' ? (d.late_penalty ?? 0) : 0 } : {}),
+        ...(d.rubric_id !== undefined ? { rubric_id: d.rubric_id } : {}),
+        ...(d.published !== undefined ? { published: d.published } : {}),
         ...(d.sort_order !== undefined ? { sort_order: d.sort_order } : {}),
       }
       if (d.id) return check(await supabase.from('grading_details').update(row).eq('id', d.id).select('id').single())
@@ -168,6 +183,7 @@ export function useReorderDetails(subjectId: string) {
 }
 
 export interface DetailScore {
+  rubric: Record<string, number> | null
   student_id: string
   points: number | null
   status: 'graded' | 'missing' | 'excused'
@@ -179,10 +195,17 @@ export const useDetailScores = (detailId: string | null) =>
   useQuery({
     queryKey: ['detail-scores', detailId],
     enabled: !!detailId,
-    queryFn: async () => (check(await supabase.from('detail_scores').select('student_id, points, status, feedback, submitted_at, updated_at').eq('detail_id', detailId!)) as DetailScore[]) ?? [],
+    queryFn: async () => (check(await supabase.from('detail_scores').select('student_id, points, status, feedback, submitted_at, updated_at, rubric').eq('detail_id', detailId!)) as DetailScore[]) ?? [],
   })
 
-export type ScoreInput = { student_id: string; points?: number | null; status: 'graded' | 'missing' | 'excused' | 'clear'; feedback?: string | null }
+export type ScoreInput = {
+  student_id: string
+  points?: number | null
+  status: 'graded' | 'missing' | 'excused' | 'clear'
+  feedback?: string | null
+  /** niveles elegidos de la rúbrica: { índice del criterio: índice del nivel } */
+  rubric?: Record<string, number> | null
+}
 export function useSaveDetailScores(subjectId: string) {
   const inv = useInvalidate(subjectId)
   return useMutation({ mutationFn: (v: { detailId: string; rows: ScoreInput[] }) => rpc<number>('save_detail_scores', { p_detail: v.detailId, p_rows: v.rows }), onSuccess: inv })
@@ -191,6 +214,73 @@ export function useSaveDetailScores(subjectId: string) {
 export function useCloseDetail(subjectId: string) {
   const inv = useInvalidate(subjectId)
   return useMutation({ mutationFn: (v: { detailId: string; closed: boolean }) => rpc<number>('close_detail', { p_detail: v.detailId, p_closed: v.closed }), onSuccess: inv })
+}
+
+/** Publicar u ocultar las notas de uno o varios detalles. */
+export function usePublishDetails(subjectId: string) {
+  const inv = useInvalidate(subjectId)
+  return useMutation({ mutationFn: (v: { ids: string[]; published: boolean }) => rpc<number>('publish_details', { p_ids: v.ids, p_published: v.published }), onSuccess: inv })
+}
+
+// ---------------------------------------------------------------- Entregas (0038)
+export interface Submission {
+  student_id: string
+  link: string
+  note: string | null
+  attempts: number
+  submitted_at: string
+}
+export const useSubmissions = (detailId: string | null) =>
+  useQuery({
+    queryKey: ['submissions', detailId],
+    enabled: !!detailId,
+    queryFn: async () => (check(await supabase.from('submissions').select('student_id, link, note, attempts, submitted_at').eq('detail_id', detailId!)) as Submission[]) ?? [],
+  })
+
+// ---------------------------------------------------------------- Rúbricas (0038)
+export interface RubricLevel {
+  label: string
+  points: number
+  description?: string
+}
+export interface RubricCriterion {
+  name: string
+  levels: RubricLevel[]
+}
+export interface Rubric {
+  id: string
+  title: string
+  criteria: RubricCriterion[]
+  updated_at: string
+}
+/** Puntaje máximo: el nivel más alto de cada criterio. */
+export const rubricMax = (r: Pick<Rubric, 'criteria'>) => r.criteria.reduce((a, c) => a + Math.max(0, ...c.levels.map((l) => Number(l.points) || 0)), 0)
+/** Puntos logrados con los niveles elegidos. */
+export const rubricPoints = (r: Pick<Rubric, 'criteria'>, pick: Record<string, number>) =>
+  r.criteria.reduce((a, c, i) => a + (pick[i] !== undefined && c.levels[pick[i]] ? Number(c.levels[pick[i]].points) || 0 : 0), 0)
+
+export const useRubrics = () =>
+  useQuery({
+    queryKey: ['rubrics'],
+    queryFn: async () => (check(await supabase.from('rubrics').select('id, title, criteria, updated_at').order('title')) as Rubric[]) ?? [],
+  })
+export function useSaveRubric() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (r: { id?: string; title: string; criteria: RubricCriterion[] }) => {
+      const row = { title: r.title.trim(), criteria: r.criteria, updated_at: new Date().toISOString() }
+      if (r.id) return check(await supabase.from('rubrics').update(row).eq('id', r.id).select('id').single())
+      return check(await supabase.from('rubrics').insert(row).select('id').single())
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['rubrics'] }),
+  })
+}
+export function useDeleteRubric() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => check(await supabase.from('rubrics').delete().eq('id', id)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['rubrics'] }),
+  })
 }
 
 export interface CopyOptions {

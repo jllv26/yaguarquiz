@@ -11,6 +11,7 @@ import { Input } from '../../components/ui/Input'
 import { deviceId, joinSession, PLAY_ERRORS } from '../../lib/api/live'
 import { MyGrades } from './MyGrades'
 import { MyAttendance } from './MyAttendance'
+import { MyTasks } from './MyTasks'
 import { portalLookup, readPortalLogin, savePortalLogin, type PortalItem, type PortalResult } from '../../lib/api/portal'
 import { randomAvatar } from '../../lib/avatars'
 import { cn } from '../../lib/cn'
@@ -228,7 +229,7 @@ function PortalList({
   const total = data.items.filter((x) => x.win !== 'not_open').length
   const doneCount = data.items.filter((x) => x.win !== 'not_open' && x.done > 0).length
   const avg = graded.length ? Math.round(graded.reduce((a, x) => a + Number(x.best), 0) / graded.length) : null
-  const [tab, setTab] = useState<'acts' | 'notas' | 'asis'>('acts')
+  const [tab, setTab] = useState<'acts' | 'tareas' | 'notas' | 'asis'>('acts')
   return (
     <div className="mt-2 flex w-full flex-col gap-4">
       <Card className="flex flex-wrap items-center gap-3">
@@ -272,10 +273,11 @@ function PortalList({
           {error}
         </p>
       )}
-      <div role="tablist" aria-label="Vista" className="grid grid-cols-3 gap-1 rounded-2xl bg-ink/5 p-1">
+      <div role="tablist" aria-label="Vista" className="grid grid-cols-4 gap-1 rounded-2xl bg-ink/5 p-1">
         {(
           [
             ['acts', 'Actividades'],
+            ['tareas', 'Tareas'],
             ['notas', 'Mis notas'],
             ['asis', 'Asistencia'],
           ] as const
@@ -285,13 +287,15 @@ function PortalList({
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={cn('rounded-xl py-2 font-display font-black transition', tab === k ? 'bg-surface-2 text-ink shadow' : 'text-ink-soft hover:text-ink')}
+            className={cn('rounded-xl py-2 text-sm font-display font-black transition sm:text-base', tab === k ? 'bg-surface-2 text-ink shadow' : 'text-ink-soft hover:text-ink')}
           >
             {label}
           </button>
         ))}
       </div>
-      {tab === 'notas' ? (
+      {tab === 'tareas' ? (
+        <MyTasks code={data.code} ru={login.ru} ci={login.ci} />
+      ) : tab === 'notas' ? (
         <MyGrades code={data.code} ru={login.ru} ci={login.ci} />
       ) : tab === 'asis' ? (
         <MyAttendance code={data.code} ru={login.ru} ci={login.ci} />

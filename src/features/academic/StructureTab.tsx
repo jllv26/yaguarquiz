@@ -1,6 +1,9 @@
 import {
   CalendarDays,
   CheckCircle2,
+  Eye,
+  EyeOff,
+  Inbox,
   ClipboardCheck,
   Copy,
   Gamepad2,
@@ -15,21 +18,26 @@ import { useMemo, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { SolidCard } from '../../components/ui/Card'
 import { useConfirm } from '../../components/ui/Confirm'
-import { EmptyState, Skeleton, Textarea } from '../../components/ui/Field'
+import { EmptyState, Select, Skeleton, Textarea } from '../../components/ui/Field'
 import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/Toast'
 import { useGradebook } from '../../lib/api/reports'
 import {
   KIND_LABEL,
+  LATE_LABEL,
   TERM_NAME,
   classDates,
+  rubricMax,
   useCloseDetail,
   useDeleteDetail,
+  usePublishDetails,
+  useRubrics,
   useSaveDetail,
   useSaveTerms,
   useStructure,
   type Detail,
+  type LatePolicy,
   type StructureItem,
   type Term,
 } from '../../lib/api/structure'
@@ -64,7 +72,23 @@ export function StructureTab({ subjectId, onOpenTab }: { subjectId: string; onOp
     for (const s of gb.data?.detail_scores ?? []) m.set(s.detail_id, (m.get(s.detail_id) ?? 0) + 1)
     return m
   }, [gb.data])
+  const subCount = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const x of gb.data?.submissions ?? []) m.set(x.detail_id, (m.get(x.detail_id) ?? 0) + 1)
+    return m
+  }, [gb.data])
   const sessionsOf = (itemId: string) => (gb.data?.sessions ?? []).filter((s) => s.grading_item_id === itemId)
+  const publish = usePublishDetails(subjectId)
+  const toast = useToast()
+  const setPublished = (ids: string[], published: boolean) =>
+    publish.mutate(
+      { ids, published },
+      {
+        onSuccess: (n) =>
+          toast.success(published ? 'Notas publicadas' : 'Notas ocultas', published ? `${n} ${n === 1 ? 'detalle' : 'detalles'}: los estudiantes ya ven sus notas en Mi aula.` : 'Los estudiantes ya no ven esas notas.'),
+        onError: (e) => toast.error('No se pudo cambiar', (e as Error).message),
+      },
+    )
 
   if (st.isLoading) return <Skeleton className="h-96" />
   const s = st.data
@@ -104,13 +128,25 @@ export function StructureTab({ subjectId, onOpenTab }: { subjectId: string; onOp
         const max = items.filter((i) => i.kind !== 'extra').reduce((a, i) => a + Number(i.weight), 0)
         const extra = items.filter((i) => i.kind === 'extra').reduce((a, i) => a + Number(i.weight), 0)
         const name = s.terms.find((x) => x.term === t)?.name || TERM_NAME(t)
+        const unpublished = items.flatMap((i) => i.grading_details.filter((d) => !d.published).map((d) => d.id))
         return (
           <SolidCard key={t} className="overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-uap-blue px-5 py-3 text-white dark:bg-uap-blue-700">
               <h3 className="font-display text-lg font-black uppercase tracking-wide">{name}</h3>
-              <p className="text-sm font-semibold">
-                {fmt(max)} pts{extra > 0 && <span className="ml-1 rounded-lg bg-uap-gold px-2 py-0.5 text-uap-blue-900">+{fmt(extra)} extra</span>}
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                {unpublished.length > 0 && (
+                  <button
+                    onClick={() => setPublished(unpublished, true)}
+                    className="flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold hover:bg-white/25"
+                    title="Los estudiantes verán en Mi aula las notas de todos los detalles de este parcial"
+                  >
+                    <Eye className="size-3.5" /> Publicar notas del parcial ({unpublished.length})
+                  </button>
+                )}
+                <p className="text-sm font-semibold">
+                  {fmt(max)} pts{extra > 0 && <span className="ml-1 rounded-lg bg-uap-gold px-2 py-0.5 text-uap-blue-900">+{fmt(extra)} extra</span>}
+                </p>
+              </div>
             </div>
             <div className="divide-y divide-line">
               {items.map((it) => {
@@ -151,8 +187,24 @@ export function StructureTab({ subjectId, onOpenTab }: { subjectId: string; onOp
                               <p className="font-semibold">{d.title}</p>
                               <p className="text-xs text-ink-soft">
                                 Puntaje máx. {fmt(Number(d.max_points))} · Límite: {fmtDate(d.due_at)} · Calificados {n}/{enrolledCount}
+                                {d.allow_submission && (
+                                  <span className="ml-1 inline-flex items-center gap-1 font-medium text-ink">
+                                    · <Inbox className="size-3.5" /> {subCount.get(d.id) ?? 0} {(subCount.get(d.id) ?? 0) === 1 ? 'entrega' : 'entregas'}
+                                  </span>
+                                )}
                               </p>
                             </div>
+                            <button
+                              onClick={() => setPublished([d.id], !d.published)}
+                              className={cn(
+                                'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold',
+                                d.published ? 'bg-uap-green/12 text-uap-green dark:text-game-selva' : 'bg-ink/8 text-ink-soft hover:bg-ink/12',
+                              )}
+                              title={d.published ? 'Los estudiantes ven estas notas. Clic para ocultarlas.' : 'Los estudiantes todavía no ven estas notas. Clic para publicarlas.'}
+                            >
+                              {d.published ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+                              {d.published ? 'Publicada' : 'Sin publicar'}
+                            </button>
                             <span
                               className={cn(
                                 'flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold',
@@ -160,7 +212,7 @@ export function StructureTab({ subjectId, onOpenTab }: { subjectId: string; onOp
                               )}
                             >
                               {d.closed ? <Lock className="size-3.5" /> : <LockOpen className="size-3.5" />}
-                              {d.closed ? 'Revisión finalizada' : 'Abierta'}
+                              {d.closed ? 'Revisión finalizada' : 'Revisión abierta'}
                             </span>
                             <div className="flex gap-1">
                               <Button size="sm" onClick={() => setGrade({ item: it, detail: d })}>
@@ -314,6 +366,11 @@ function DetailModal({ subjectId, item, detail, onClose }: { subjectId: string; 
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
   }
   const [due, setDue] = useState(toLocal(detail?.due_at))
+  const [allowSub, setAllowSub] = useState(detail?.allow_submission ?? false)
+  const [policy, setPolicy] = useState<LatePolicy>(detail?.late_policy ?? 'accept')
+  const [penalty, setPenalty] = useState(String(detail?.late_penalty ?? 10))
+  const [rubricId, setRubricId] = useState(detail?.rubric_id ?? '')
+  const rubrics = useRubrics()
 
   async function onSave() {
     const m = Number(max.replace(',', '.'))
@@ -327,6 +384,10 @@ function DetailModal({ subjectId, item, detail, onClose }: { subjectId: string; 
         description: desc,
         max_points: m,
         due_at: due ? new Date(due).toISOString() : null,
+        allow_submission: allowSub,
+        late_policy: policy,
+        late_penalty: Math.min(100, Math.max(0, Number(penalty.replace(',', '.')) || 0)),
+        rubric_id: rubricId || null,
         ...(detail ? {} : { sort_order: item.grading_details.length + 1 }),
       })
       toast.success(detail ? 'Detalle actualizado' : 'Detalle creado')
@@ -411,6 +472,42 @@ function DetailModal({ subjectId, item, detail, onClose }: { subjectId: string; 
           <Input label="Fecha y hora límite" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} hint="Al pasar la fecha, quien no tenga nota cuenta 0." />
         </div>
         <Textarea label="Indicaciones (opcional)" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Qué deben hacer y cómo se califica" />
+
+        <label className="flex items-start gap-3 rounded-lg border border-line p-3">
+          <input type="checkbox" checked={allowSub} onChange={(e) => setAllowSub(e.target.checked)} className="mt-0.5 size-4 accent-[#1F3864]" />
+          <span className="text-sm">
+            <span className="font-semibold">Los estudiantes entregan desde Mi aula</span>
+            <span className="block text-ink-soft">Envían un enlace (Google Drive, YouTube, Canva…) y un comentario. Usted lo ve al calificar.</span>
+          </span>
+        </label>
+        {allowSub && (
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <Select label="Entregas fuera de plazo" value={policy} onChange={(e) => setPolicy(e.target.value as LatePolicy)}>
+              {(Object.keys(LATE_LABEL) as LatePolicy[]).map((k) => (
+                <option key={k} value={k}>
+                  {LATE_LABEL[k]}
+                </option>
+              ))}
+            </Select>
+            {policy === 'penalty' && (
+              <Input label="Descuento por día (%)" inputMode="decimal" value={penalty} onChange={(e) => setPenalty(e.target.value.replace(/[^0-9.,]/g, ''))} />
+            )}
+          </div>
+        )}
+        <Select
+          label="Rúbrica (opcional)"
+          value={rubricId}
+          onChange={(e) => setRubricId(e.target.value)}
+          hint={rubricId ? 'Al calificar elegirá el nivel de cada criterio y la nota se calcula sola.' : 'Créelas en Calificaciones → Rúbricas.'}
+        >
+          <option value="">Sin rúbrica</option>
+          {(rubrics.data ?? []).map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.title} ({fmt(rubricMax(r))} pts)
+            </option>
+          ))}
+        </Select>
+        {!detail && <p className="text-xs text-ink-soft">Las notas de un detalle nuevo quedan <strong>sin publicar</strong> hasta que usted decida publicarlas.</p>}
       </div>
     </Modal>
   )
