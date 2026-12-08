@@ -18,6 +18,8 @@ import { StructureTab } from '../academic/StructureTab'
 import { TopicsTab } from '../academic/TopicsTab'
 import { AulaCard } from '../aula/AulaCard'
 import { SessionsPage } from '../sessions/SessionsPage'
+import { AnnouncementsTab } from '../communication/AnnouncementsTab'
+import { ConsultasTab } from '../communication/ConsultasTab'
 import { StudentsTab } from '../students/StudentsTab'
 import { periodLabel, useCourse, type CourseOption } from './course'
 
@@ -95,6 +97,33 @@ export function CourseLeavesPage() {
   )
 }
 
+export function CourseAnnouncementsPage() {
+  return (
+    <CourseGate>
+      {(c) => (
+        <>
+          <PageHeader title="Avisos" subtitle={courseSubtitle(c)} />
+          <AnnouncementsTab key={c.id} subjectId={c.id} courseLabel={`${c.code} ${c.parallel}`} portalCode={c.portal_code} />
+        </>
+      )}
+    </CourseGate>
+  )
+}
+
+export function CourseMessagesPage() {
+  const [params] = useSearchParams()
+  return (
+    <CourseGate>
+      {(c) => (
+        <>
+          <PageHeader title="Consultas" subtitle={`${courseSubtitle(c)} · mensajes privados de los estudiantes desde Mi aula`} />
+          <ConsultasTab key={c.id} subjectId={c.id} initialStudent={params.get('estudiante')} />
+        </>
+      )}
+    </CourseGate>
+  )
+}
+
 export function CourseWorkPage() {
   return <CourseGate>{(c) => <SessionsPage key={c.id} subjectId={c.id} />}</CourseGate>
 }
@@ -137,7 +166,7 @@ export function CourseGradesPage() {
           />
           <Segmented items={GRADE_VIEWS} value={view} onChange={go} />
           {view === 'libreta' && <GradebookTab key={c.id} subjectId={c.id} />}
-          {view === 'estructura' && <StructureTab key={c.id} subjectId={c.id} onOpenTab={(t) => (t === 'horario' ? undefined : go(t))} />}
+          {view === 'estructura' && <StructureTab key={c.id} subjectId={c.id} onOpenTab={(t) => (t === 'horario' ? undefined : go(t))} share={{ label: `${c.code} ${c.parallel}`, portalCode: c.portal_code }} />}
           {view === 'plan' && <GradingTab key={c.id} subjectId={c.id} />}
           {view === 'rubricas' && <RubricsTab />}
           {view === 'historial' && <AuditTab key={c.id} subjectId={c.id} />}

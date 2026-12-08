@@ -272,6 +272,16 @@ Nota final = peso del docente × su nota + el resto × promedio de los compañer
   «Guardar y publicar», el botón «Sin publicar/Publicada» del detalle o «Publicar notas del parcial».
 - **Importar notas desde Excel** (columnas RU y Nota) y **boletines en PDF** (una hoja por estudiante) desde Calificaciones.
 
+## Comunicación: avisos, consultas y notificaciones
+
+- **Avisos** (Curso → Avisos): aparecen arriba en Mi aula; se pueden fijar, enviar por correo y compartir por WhatsApp.
+- **Consultas** (Curso → Consultas): conversación privada con cada estudiante; él escribe desde Mi aula (botón «Consultar»).
+- **Campana** del panel: entregas por calificar, licencias por validar, consultas sin leer y accesos pausados. En Mi aula,
+  la campana muestra lo nuevo: avisos, tareas, notas publicadas, licencias y respuestas.
+- **Correos automáticos** (si están activados en Configuración → Correos): tarea nueva, recordatorio un día antes de vencer
+  (no llega a quien ya entregó), nota publicada con su comentario, licencia respondida, avisos marcados «por correo» y
+  respuestas a consultas que el estudiante no leyó en 15 minutos. Cada estudiante recibe un solo correo con todo lo pendiente.
+
 ## Sonido, temas y accesibilidad
 
 - **Sonido 100 % generado en el navegador** (Web Audio): música de sala (marimba amazónica) y de pregunta, 3‑2‑1, tic-tac
