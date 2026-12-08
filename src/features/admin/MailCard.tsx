@@ -44,7 +44,7 @@ export function MailCard() {
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl font-bold">Correos a los estudiantes</h2>
-          <p className="text-sm text-ink-soft">Acceso al sistema (enlace y RU), aviso de cada tarea que lance y la nota de cada actividad, desde su Gmail.</p>
+          <p className="text-sm text-ink-soft">Desde su Gmail: acceso a Mi aula, tareas nuevas y recordatorio un día antes de vencer, notas publicadas, avisos marcados «por correo», respuesta a licencias y a consultas.</p>
         </div>
         {s && (
           <Button variant={s.enabled ? 'secondary' : 'success'} disabled={busy !== null} onClick={() => void toggle()}>

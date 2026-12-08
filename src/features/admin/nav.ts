@@ -14,6 +14,8 @@ import {
   SlidersHorizontal,
   Users,
   Contact,
+  Megaphone,
+  MessagesSquare,
 } from 'lucide-react'
 
 export interface NavEntry {
@@ -43,6 +45,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/curso/calificaciones', label: 'Calificaciones', icon: BookOpenCheck, keywords: 'notas libreta rubros parcial acta' },
       { to: '/admin/curso/tareas', label: 'Trabajos y tareas', icon: FolderKanban, keywords: 'tareas examenes entregas' },
       { to: '/admin/curso/licencias', label: 'Licencias', icon: FileCheck2, keywords: 'permisos justificacion' },
+      { to: '/admin/curso/avisos', label: 'Avisos', icon: Megaphone, keywords: 'tablon anuncios comunicados whatsapp correo' },
+      { to: '/admin/curso/consultas', label: 'Consultas', icon: MessagesSquare, keywords: 'chat mensajes preguntas estudiantes' },
       { to: '/admin/curso/ajustes', label: 'Ajustes del curso', icon: SlidersHorizontal, keywords: 'horario feriados temas aula codigo' },
     ],
   },

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { reportError } from '../lib/errorReporter'
 
 /**
@@ -6,11 +7,15 @@ import { reportError } from '../lib/errorReporter'
  * y el error se registra para el administrador. Tras publicar una versión nueva, una pantalla
  * guardada en caché puede pedir un archivo que ya no existe: en ese caso se recarga sola una vez.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class Boundary extends Component<{ children: ReactNode; path: string }, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  componentDidUpdate(prev: { path: string }) {
+    if (prev.path !== this.props.path && this.state.failed) this.setState({ failed: false })
   }
 
   componentDidCatch(error: Error) {
@@ -43,4 +48,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
       </div>
     )
   }
+}
+
+/** Al cambiar de pantalla, el aviso de error se reinicia (la otra pantalla puede funcionar bien). */
+export function ErrorBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  return <Boundary path={pathname}>{children}</Boundary>
 }

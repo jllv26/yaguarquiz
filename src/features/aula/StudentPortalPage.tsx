@@ -12,6 +12,7 @@ import { deviceId, joinSession, PLAY_ERRORS } from '../../lib/api/live'
 import { MyGrades } from './MyGrades'
 import { MyAttendance } from './MyAttendance'
 import { MyTasks } from './MyTasks'
+import { AulaCommsButtons, AulaNotices } from './AulaComms'
 import { portalLookup, readPortalLogin, savePortalLogin, type PortalItem, type PortalResult } from '../../lib/api/portal'
 import { randomAvatar } from '../../lib/avatars'
 import { cn } from '../../lib/cn'
@@ -259,7 +260,8 @@ function PortalList({
             </div>
           </div>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <AulaCommsButtons code={data.code} ru={login.ru} ci={login.ci} />
           <Button variant="secondary" size="sm" onClick={onRefresh} aria-label="Actualizar">
             <RefreshCw className="size-4" />
           </Button>
@@ -273,6 +275,7 @@ function PortalList({
           {error}
         </p>
       )}
+      <AulaNotices code={data.code} ru={login.ru} ci={login.ci} />
       <div role="tablist" aria-label="Vista" className="grid grid-cols-4 gap-1 rounded-2xl bg-ink/5 p-1">
         {(
           [

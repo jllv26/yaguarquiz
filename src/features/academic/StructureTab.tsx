@@ -4,6 +4,7 @@ import {
   Eye,
   EyeOff,
   Inbox,
+  Share2,
   ClipboardCheck,
   Copy,
   Gamepad2,
@@ -19,6 +20,8 @@ import { Button } from '../../components/ui/Button'
 import { SolidCard } from '../../components/ui/Card'
 import { useConfirm } from '../../components/ui/Confirm'
 import { EmptyState, Select, Skeleton, Textarea } from '../../components/ui/Field'
+import { whatsappUrl } from '../../lib/api/communication'
+import { portalUrl } from '../../lib/api/portal'
 import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/Toast'
@@ -60,7 +63,16 @@ const KIND_CLS = {
  * Parcial (fechas) → Rubro (tipo y puntos) → Detalles (puntaje máximo, fecha límite, revisión) → notas por estudiante.
  * Las actividades de YaguarQuiz vinculadas a un rubro cuentan junto con sus detalles.
  */
-export function StructureTab({ subjectId, onOpenTab }: { subjectId: string; onOpenTab?: (tab: 'libreta' | 'plan' | 'horario') => void }) {
+export function StructureTab({
+  subjectId,
+  onOpenTab,
+  share,
+}: {
+  subjectId: string
+  onOpenTab?: (tab: 'libreta' | 'plan' | 'horario') => void
+  /** para compartir una tarea por WhatsApp: «SIGLA paralelo» y código del aula */
+  share?: { label: string; portalCode: string | null }
+}) {
   const st = useStructure(subjectId)
   const gb = useGradebook(subjectId)
   const [copy, setCopy] = useState(false)
@@ -194,6 +206,20 @@ export function StructureTab({ subjectId, onOpenTab }: { subjectId: string; onOp
                                 )}
                               </p>
                             </div>
+                            {d.allow_submission && share && (
+                              <a
+                                href={whatsappUrl(
+                                  `*${share.label} · Tarea: ${d.title}*${d.description ? `\n${d.description}` : ''}\n${d.due_at ? `Entrega hasta el ${fmtDate(d.due_at)}` : 'Sin fecha límite'} · vale ${fmt(Number(d.max_points))} pts${share.portalCode ? `\nEntrégala en Mi aula: ${portalUrl(share.portalCode)}` : ''}`,
+                                )}
+                                target="_blank"
+                                rel="noreferrer noopener"
+                                className="rounded-full p-1.5 text-ink-soft hover:bg-ink/8 hover:text-uap-green"
+                                title="Compartir la tarea por WhatsApp"
+                                aria-label={`Compartir «${d.title}» por WhatsApp`}
+                              >
+                                <Share2 className="size-4" />
+                              </a>
+                            )}
                             <button
                               onClick={() => setPublished([d.id], !d.published)}
                               className={cn(

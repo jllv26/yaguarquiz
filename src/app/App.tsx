@@ -23,12 +23,14 @@ const NotFound = lazy(() => import('../features/home/NotFound').then((m) => ({ d
 const AcademicPage = lazy(() => import('../features/academic/AcademicPage').then((m) => ({ default: m.AcademicPage })))
 const StudentsPage = lazy(() => import('../features/students/StudentsPage').then((m) => ({ default: m.StudentsPage })))
 const CourseOverview = lazy(() => import('../features/admin/CourseOverview').then((m) => ({ default: m.CourseOverview })))
-const coursePage = <K extends 'CourseStudentsPage' | 'CourseAttendancePage' | 'CourseGradesPage' | 'CourseWorkPage' | 'CourseLeavesPage' | 'CourseSettingsPage' | 'OldSubjectRedirect'>(k: K) =>
+const coursePage = <K extends 'CourseStudentsPage' | 'CourseAnnouncementsPage' | 'CourseMessagesPage' | 'CourseAttendancePage' | 'CourseGradesPage' | 'CourseWorkPage' | 'CourseLeavesPage' | 'CourseSettingsPage' | 'OldSubjectRedirect'>(k: K) =>
   lazy(() => import('../features/admin/CoursePages').then((m) => ({ default: m[k] })))
 const CourseStudentsPage = coursePage('CourseStudentsPage')
 const CourseAttendancePage = coursePage('CourseAttendancePage')
 const CourseGradesPage = coursePage('CourseGradesPage')
 const CourseWorkPage = coursePage('CourseWorkPage')
+const CourseAnnouncementsPage = coursePage('CourseAnnouncementsPage')
+const CourseMessagesPage = coursePage('CourseMessagesPage')
 const CourseLeavesPage = coursePage('CourseLeavesPage')
 const CourseSettingsPage = coursePage('CourseSettingsPage')
 const OldSubjectRedirect = coursePage('OldSubjectRedirect')
@@ -87,6 +89,8 @@ export function App() {
               <Route path="curso/calificaciones" element={<CourseGradesPage />} />
               <Route path="curso/tareas" element={<CourseWorkPage />} />
               <Route path="curso/licencias" element={<CourseLeavesPage />} />
+              <Route path="curso/avisos" element={<CourseAnnouncementsPage />} />
+              <Route path="curso/consultas" element={<CourseMessagesPage />} />
               <Route path="curso/ajustes" element={<CourseSettingsPage />} />
               <Route path="asignaturas" element={<AcademicPage />} />
               <Route path="asignaturas/:id" element={<OldSubjectRedirect />} />

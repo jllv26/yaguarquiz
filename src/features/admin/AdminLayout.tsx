@@ -11,6 +11,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { CommandPalette } from './CommandPalette'
 import { courseLabel, CourseProvider, periodLabel, useCourse, type CourseOption } from './course'
 import { MOBILE_TABS, NAV_GROUPS, type NavEntry } from './nav'
+import { NotificationBell, useNavBadges } from './NotificationBell'
 
 const NAVY = '#16294A'
 const COLLAPSE_KEY = 'yq-nav-collapsed'
@@ -133,6 +134,7 @@ function Shell({ name, email, onSignOut }: { name: string; email: string; onSign
             <span className="hidden flex-1 text-left sm:inline">Buscar…</span>
             <kbd className="hidden rounded border border-line px-1.5 text-[10px] sm:inline">Ctrl K</kbd>
           </button>
+          <NotificationBell />
           <ThemeButton />
         </header>
 
@@ -188,6 +190,7 @@ function SidebarContent({
   onSignOut: () => Promise<void>
   onToggle?: () => void
 }) {
+  const badges = useNavBadges()
   return (
     <div className="flex h-full flex-col">
       <div className={cn('flex items-center gap-3 px-4 pb-4 pt-5', collapsed && 'justify-center px-2')}>
@@ -217,7 +220,7 @@ function SidebarContent({
               <p className="px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/45">{g.title}</p>
             )}
             {g.items.map((it) => (
-              <SideLink key={it.to} item={it} collapsed={collapsed} />
+              <SideLink key={it.to} item={it} collapsed={collapsed} badge={badges[it.to] ?? 0} />
             ))}
           </div>
         ))}
@@ -245,7 +248,7 @@ function SidebarContent({
   )
 }
 
-function SideLink({ item, collapsed }: { item: NavEntry; collapsed: boolean }) {
+function SideLink({ item, collapsed, badge = 0 }: { item: NavEntry; collapsed: boolean; badge?: number }) {
   return (
     <NavLink
       to={item.to}
@@ -263,7 +266,15 @@ function SideLink({ item, collapsed }: { item: NavEntry; collapsed: boolean }) {
         <>
           {isActive && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-[#C9A23A]" aria-hidden />}
           <item.icon className="size-[18px] shrink-0" />
-          {!collapsed && <span className="truncate">{item.label}</span>}
+          {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+          {badge > 0 && (
+            <span
+              className={cn('grid min-w-5 place-items-center rounded-full bg-[#C9A23A] px-1.5 text-[10.5px] font-bold leading-5 text-[#16294A]', collapsed && 'absolute right-2 top-1 min-w-4 px-1 leading-4')}
+              aria-label={`${badge} pendientes`}
+            >
+              {badge}
+            </span>
+          )}
         </>
       )}
     </NavLink>
