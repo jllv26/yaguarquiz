@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ActivityBadge } from '../activities/ActivityBadge'
 import { motion } from 'framer-motion'
-import { ArrowRight, CheckCircle2, ClipboardList, Clock, Loader2, LogOut, PlayCircle, RefreshCw, Trophy } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ClipboardList, Clock, LayoutGrid, Loader2, LogOut, PlayCircle, RefreshCw, Trophy } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatedBackground } from '../../components/AnimatedBackground'
@@ -15,6 +15,7 @@ import { MyAttendance } from './MyAttendance'
 import { MyTasks } from './MyTasks'
 import { AulaCommsButtons, AulaNotices } from './AulaComms'
 import { MyCoinsButton } from './MyCoins'
+import { MiUap } from './MiUap'
 import { portalLookup, portalTasks, readPortalLogin, savePortalLogin, type PortalItem, type PortalResult } from '../../lib/api/portal'
 import { randomAvatar } from '../../lib/avatars'
 import { cn } from '../../lib/cn'
@@ -93,7 +94,8 @@ export function StudentPortalPage() {
   useEffect(() => {
     if (!codeParam) return
     const saved = readPortalLogin()
-    if (saved && saved.code.toUpperCase() === codeParam.toUpperCase()) {
+    // el mismo estudiante entra a cualquiera de sus materias sin volver a escribir su RU
+    if (saved && saved.ru) {
       setRu(saved.ru)
       setCi(saved.ci)
       void lookup(codeParam, saved.ru, saved.ci)
@@ -148,9 +150,10 @@ export function StudentPortalPage() {
       <AnimatedBackground />
       <TopBar />
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center px-4 pb-8 pt-2">
-        {screen.kind === 'loading' && <Loader2 className="mt-24 size-10 animate-spin text-uap-green" aria-label="Cargando" />}
+        {!codeParam && <MiUap />}
+        {codeParam && screen.kind === 'loading' && <Loader2 className="mt-24 size-10 animate-spin text-uap-green" aria-label="Cargando" />}
 
-        {(screen.kind === 'code' || screen.kind === 'ru' || screen.kind === 'ci') && (
+        {codeParam && (screen.kind === 'code' || screen.kind === 'ru' || screen.kind === 'ci') && (
           <Card className="mt-6 w-full max-w-md">
             <p className="text-center text-xs font-bold uppercase tracking-wider text-ink-soft">Mi aula</p>
             <h1 className="mb-1 text-center font-display text-2xl font-black leading-tight">
@@ -197,7 +200,7 @@ export function StudentPortalPage() {
           </Card>
         )}
 
-        {screen.kind === 'list' && <PortalList data={screen.data} login={{ ru, ci }} busy={busy} error={error} onOpen={open} onLogout={logout} onRefresh={() => void lookup(screen.data.code, ru, ci, true)} />}
+        {codeParam && screen.kind === 'list' && <PortalList data={screen.data} login={{ ru, ci }} busy={busy} error={error} onOpen={open} onLogout={logout} onRefresh={() => void lookup(screen.data.code, ru, ci, true)} />}
         <p className="mt-6 text-center text-xs text-ink-soft">
           <Link to="/privacidad" className="underline">Tus datos y tu privacidad</Link>
         </p>
@@ -269,6 +272,11 @@ function PortalList({
           </div>
         )}
         <div className="flex flex-wrap gap-2">
+          <Link to="/aula">
+            <Button variant="secondary" size="sm">
+              <LayoutGrid className="size-4" /> Mis materias
+            </Button>
+          </Link>
           <MyCoinsButton code={data.code} ru={login.ru} ci={login.ci} />
           <AulaCommsButtons code={data.code} ru={login.ru} ci={login.ci} />
           <Button variant="secondary" size="sm" onClick={onRefresh} aria-label="Actualizar">

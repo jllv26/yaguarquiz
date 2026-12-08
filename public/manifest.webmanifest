@@ -1,7 +1,7 @@
 {
   "name": "Yaguar UAP",
   "short_name": "Yaguar UAP",
-  "description": "¡Demuestra tu garra! Evaluaciones gamificadas de la Universidad Amazónica de Pando",
+  "description": "Calificaciones, tareas, asistencia y evaluaciones gamificadas (YaguarQuiz) de la Universidad Amazónica de Pando",
   "lang": "es-BO",
   "start_url": "./",
   "scope": "./",
@@ -26,6 +26,30 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mi UAP: mis materias",
+      "short_name": "Mis materias",
+      "url": "./#/aula",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Panel del docente",
+      "short_name": "Panel",
+      "url": "./#/admin",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }
