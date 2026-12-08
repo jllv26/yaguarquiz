@@ -1,6 +1,7 @@
-# YaguarQuiz UAP 🐆
+# Yaguar UAP 🐆
 
-Plataforma **gratuita** de evaluaciones gamificadas (estilo Kahoot, Wayground y Educaplay) de la
+Plataforma **gratuita** de **calificaciones** (libreta por parciales y rubros, asistencia, licencias, acta) con
+**YaguarQuiz** como módulo de evaluaciones gamificadas (estilo Kahoot, Wayground y Educaplay), de la
 **Universidad Amazónica de Pando** – Cobija, Pando, Bolivia. Lema: **¡Demuestra tu garra!**
 
 Docente responsable: **Ing. Jimmy Luis Laruta Villarreal**
@@ -138,6 +139,21 @@ automáticamente. Verifique en **Actions → Mantener Supabase activo** que apar
 inactividad del repositorio, presione **Enable workflow**). Si aun así se pausa, vea
 [Problemas frecuentes](#mantenimiento-y-problemas-frecuentes).
 
+### Paso 9 — Respaldo semanal cifrado (recomendado)
+
+[`.github/workflows/backup.yml`](.github/workflows/backup.yml) copia la base de datos completa **cada domingo** y la guarda
+**cifrada** (AES-256) en **Actions → Respaldo semanal cifrado** durante 90 días. Como el repositorio es público, el archivo
+solo se puede abrir con su frase secreta. Para activarlo, cree dos secretos en
+**Settings → Secrets and variables → Actions → pestaña Secrets → New repository secret**:
+
+| Secreto | Valor |
+|---|---|
+| `SUPABASE_DB_URL` | En Supabase: **Connect → Session pooler → URI**, con la contraseña de la base en lugar de `[YOUR-PASSWORD]` |
+| `BACKUP_PASSPHRASE` | Una frase larga que usted invente y **guarde en un lugar seguro** (sin ella el respaldo no se puede abrir) |
+
+Para abrir un respaldo: descargue el `.zip` del respaldo, extraiga el `.gpg` y ejecute
+`gpg --decrypt yaguar-uap-AAAA-MM-DD.tar.gz.gpg > respaldo.tar.gz`.
+
 ### (Opcional) Trabajar en su computadora
 
 1. Instale **Node.js 22** (LTS) desde <https://nodejs.org>.
@@ -156,7 +172,10 @@ inactividad del repositorio, presione **Enable workflow**). Si aun así se pausa
 | `/#/` | Estudiantes: ingresar el PIN (con entrada animada del jaguar) |
 | `/#/play/123456` | Estudiantes: partida, examen o tarea |
 | `/#/ayuda` | Estudiantes: manual |
-| `/#/admin/login` · `/#/admin` | Docente: ingreso y panel |
+| `/#/admin/login` · `/#/admin` | Docente: ingreso y panel (Resumen del curso elegido) |
+| `/#/admin/curso/…` | Docente: estudiantes, asistencia, calificaciones, tareas, licencias y ajustes del curso |
+| `/#/acta/<asignatura>` | Docente: acta de calificaciones en A4 (imprimir o PDF) |
+| `/#/aula` · `/#/privacidad` | Estudiantes: Mi aula (actividades, notas, asistencia) y aviso de privacidad |
 | `/#/host/<sesión>` | Docente: proyector (en vivo) o monitor (examen/tarea) |
 | `/#/diseno` | Vitrina: mascota, sonidos, temas, componentes |
 
@@ -290,6 +309,11 @@ Requisitos para las pruebas de servidor: PostgreSQL 16 local en `/tmp:5544` (ver
 - Las **respuestas correctas nunca llegan al navegador del estudiante antes de cerrar la pregunta** (verificado revisando
   165 respuestas del servidor durante preguntas en la prueba QA). Corrección, tiempo (reloj del servidor) y puntos se calculan en el servidor;
   respuestas repetidas o tardías (+500 ms de tolerancia) se rechazan.
+- **Límite de intentos:** 5 fallas con el CI en 15 minutos pausan ese RU 15 minutos (Mi aula, notas, exámenes, en vivo y
+  exposiciones). El docente ve los intentos en el Resumen y puede desbloquear.
+- **Libreta cerrada (acta emitida):** el servidor rechaza cualquier cambio de notas, asistencia o licencias hasta reabrirla con
+  un motivo; cada cambio de nota y cada cierre o reapertura quedan registrados.
+- Los errores que ven los navegadores se registran sin datos personales (solo el administrador los ve).
 - Claves secretas (`sb_secret_…`, contraseña de la base) **nunca** en el repositorio. El token de Google Sheets vive solo en
   la configuración del docente y en su propio script.
 

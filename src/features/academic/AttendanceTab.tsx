@@ -1,4 +1,5 @@
 import { CalendarCheck2, CalendarPlus, Check, ChevronDown, Clock3, FileCheck2, Plus, Save, Search, Trash2, X } from 'lucide-react'
+import { motion } from 'framer-motion'
 import { useMemo, useState } from 'react'
 import { Button } from '../../components/ui/Button'
 import { SolidCard } from '../../components/ui/Card'
@@ -44,7 +45,7 @@ interface Slot {
 }
 
 /** Asistencia: calendario de clases por parcial (sale del horario y los feriados), tomar lista y licencias. */
-export function AttendanceTab({ subjectId }: { subjectId: string }) {
+export function AttendanceTab({ subjectId, showLeaves = true }: { subjectId: string; showLeaves?: boolean }) {
   const st = useStructure(subjectId)
   const classes = useAttendanceClasses(subjectId)
   const enrolled = useEnrolled(subjectId)
@@ -82,8 +83,8 @@ export function AttendanceTab({ subjectId }: { subjectId: string }) {
         <SolidCard className="flex items-start gap-3 bg-uap-gold/10">
           <Clock3 className="mt-0.5 size-5 shrink-0 text-[#8a6416]" />
           <p className="text-sm">
-            Para armar el calendario de clases automáticamente, registra el <strong>horario</strong> (pestaña «Horario y feriados») y las{' '}
-            <strong>fechas de cada parcial</strong> (pestaña «Estructura»). Mientras tanto puedes tomar lista en cualquier fecha con «Clase extra».
+            Para armar el calendario de clases automáticamente, registra el <strong>horario</strong> (Ajustes del curso → Horario y feriados) y las{' '}
+            <strong>fechas de cada parcial</strong> (Calificaciones → Estructura y rubros). Mientras tanto puedes tomar lista en cualquier fecha con «Clase extra».
           </p>
         </SolidCard>
       ) : null}
@@ -161,12 +162,22 @@ export function AttendanceTab({ subjectId }: { subjectId: string }) {
         <EmptyState icon={<CalendarCheck2 className="size-8" />} title="Todavía no hay clases registradas" text="Toma lista de hoy o agrega una clase extra." />
       )}
 
-      <LeavesCard subjectId={subjectId} leaves={leaves.data ?? []} students={students} pending={pending} />
+      {showLeaves && <LeavesCard subjectId={subjectId} leaves={leaves.data ?? []} students={students} pending={pending} />}
 
       {take && <TakeModal subjectId={subjectId} slot={take} students={students} leaves={leaves.data ?? []} onClose={() => setTake(null)} />}
       {extra && <ExtraModal onClose={() => setExtra(false)} onPick={(date, starts, ends) => { setExtra(false); setTake({ date, starts_at: starts || null, ends_at: ends || null, cancelled: null, cls: all.find((x) => x.class_date === date && (x.starts_at ?? '') === (starts || '')) ?? null }) }} />}
     </div>
   )
+}
+
+/** Licencias del curso (pantalla propia en el menú «Curso»). */
+export function LeavesTab({ subjectId }: { subjectId: string }) {
+  const enrolled = useEnrolled(subjectId)
+  const leaves = useLeaves(subjectId)
+  const students = useMemo(() => (enrolled.data ?? []).filter((s) => s.enrollment_active && s.active), [enrolled.data])
+  if (leaves.isLoading) return <Skeleton className="h-64" />
+  const pending = (leaves.data ?? []).filter((l) => l.status === 'pending').length
+  return <LeavesCard subjectId={subjectId} leaves={leaves.data ?? []} students={students} pending={pending} />
 }
 
 function TakeModal({
@@ -260,7 +271,24 @@ function TakeModal({
         </div>
         <ul className="flex max-h-[50vh] flex-col divide-y divide-line overflow-y-auto rounded-2xl border border-line">
           {list.map((s) => (
-            <li key={s.id} className="flex items-center gap-2 px-3 py-2">
+            <li key={s.id} className="relative overflow-hidden">
+              {/* deslizar: a la izquierda = falta · a la derecha = presente */}
+              <div aria-hidden className="absolute inset-0 flex items-center justify-between px-4 text-xs font-bold text-white">
+                <span className="rounded bg-uap-green px-2 py-1">Presente</span>
+                <span className="rounded bg-uap-red px-2 py-1">Falta</span>
+              </div>
+              <motion.div
+                drag="x"
+                dragDirectionLock
+                dragConstraints={{ left: 0, right: 0 }}
+                dragElastic={0.45}
+                dragSnapToOrigin
+                onDragEnd={(_, info) => {
+                  if (info.offset.x < -70) setMap((m) => ({ ...m, [s.id]: 'absent' }))
+                  else if (info.offset.x > 70) setMap((m) => ({ ...m, [s.id]: 'present' }))
+                }}
+                className="relative flex touch-pan-y items-center gap-2 bg-surface-2 px-3 py-2"
+              >
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold leading-tight">
                   {s.last_names}, {s.first_names}
@@ -280,10 +308,11 @@ function TakeModal({
                   </button>
                 ))}
               </div>
+              </motion.div>
             </li>
           ))}
         </ul>
-        <p className="text-xs text-ink-soft">P = presente · F = falta · A = atraso (cuenta como asistencia) · L = licencia (esa clase no cuenta)</p>
+        <p className="text-xs text-ink-soft">P = presente · F = falta · A = atraso (cuenta como asistencia) · L = licencia (esa clase no cuenta). En el celular puede deslizar a la izquierda para «Falta» y a la derecha para «Presente».</p>
         <Input label="Tema de la clase (opcional)" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Ej. Email marketing y copywriting" />
       </div>
     </Modal>

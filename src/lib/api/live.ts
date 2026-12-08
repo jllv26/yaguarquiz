@@ -158,6 +158,7 @@ export const PLAY_ERRORS: Record<string, string> = {
   started: 'La sesión ya empezó y el docente no permite entrar tarde.',
   not_enrolled: 'Ese RU no está inscrito en esta asignatura. Revisa el número o avisa al docente.',
   ci: 'Los últimos 3 dígitos del CI no coinciden.',
+  locked: 'Demasiados intentos con el CI equivocado. Espera 15 minutos o pide a tu docente que te desbloquee.',
   other_device: 'Tu RU ya está abierto en otro equipo. Avisa a tu docente: con un toque te autoriza el cambio y vuelves a entrar aquí. Tu avance no se pierde.',
   kicked: 'El docente te retiró de esta sesión.',
   nickname_length: 'El apodo debe tener entre 2 y 20 letras.',
@@ -199,6 +200,7 @@ export interface SessionListRow {
   status: string
   phase: Phase
   mode: string
+  subject_id: string | null
   created_at: string
   finished_at: string | null
   scheduled_start: string | null
@@ -230,7 +232,7 @@ export function useSessions() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('sessions')
-        .select('id, pin, status, phase, mode, created_at, finished_at, scheduled_start, scheduled_end, identification, quizzes(title), subjects(code, parallel, name, theme_color), participants(count)')
+        .select('id, pin, status, phase, mode, subject_id, created_at, finished_at, scheduled_start, scheduled_end, identification, quizzes(title), subjects(code, parallel, name, theme_color), participants(count)')
         .order('created_at', { ascending: false })
         .limit(100)
       if (error) throw new Error(friendlyError(error.message))

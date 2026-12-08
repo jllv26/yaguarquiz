@@ -6,6 +6,7 @@ import { ConfirmProvider } from '../components/ui/Confirm'
 import { ToastProvider } from '../components/ui/Toast'
 import { AuthProvider } from '../features/auth/AuthProvider'
 import { HomePage } from '../features/home/HomePage'
+import { ErrorBoundary } from './ErrorBoundary'
 import { UiSounds } from './UiSounds'
 
 /**
@@ -16,12 +17,22 @@ import { UiSounds } from './UiSounds'
 const StudentPortalPage = lazy(() => import('../features/aula/StudentPortalPage').then((m) => ({ default: m.StudentPortalPage })))
 const PlayPage = lazy(() => import('../features/play/PlayPage').then((m) => ({ default: m.PlayPage })))
 const LoginPage = lazy(() => import('../features/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
+const PrivacyPage = lazy(() => import('../features/home/PrivacyPage').then((m) => ({ default: m.PrivacyPage })))
 const HelpPage = lazy(() => import('../features/home/HelpPage').then((m) => ({ default: m.HelpPage })))
 const NotFound = lazy(() => import('../features/home/NotFound').then((m) => ({ default: m.NotFound })))
 const AcademicPage = lazy(() => import('../features/academic/AcademicPage').then((m) => ({ default: m.AcademicPage })))
-const SubjectDetailPage = lazy(() => import('../features/academic/SubjectDetailPage').then((m) => ({ default: m.SubjectDetailPage })))
 const StudentsPage = lazy(() => import('../features/students/StudentsPage').then((m) => ({ default: m.StudentsPage })))
-const DashboardPage = lazy(() => import('../features/admin/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const CourseOverview = lazy(() => import('../features/admin/CourseOverview').then((m) => ({ default: m.CourseOverview })))
+const coursePage = <K extends 'CourseStudentsPage' | 'CourseAttendancePage' | 'CourseGradesPage' | 'CourseWorkPage' | 'CourseLeavesPage' | 'CourseSettingsPage' | 'OldSubjectRedirect'>(k: K) =>
+  lazy(() => import('../features/admin/CoursePages').then((m) => ({ default: m[k] })))
+const CourseStudentsPage = coursePage('CourseStudentsPage')
+const CourseAttendancePage = coursePage('CourseAttendancePage')
+const CourseGradesPage = coursePage('CourseGradesPage')
+const CourseWorkPage = coursePage('CourseWorkPage')
+const CourseLeavesPage = coursePage('CourseLeavesPage')
+const CourseSettingsPage = coursePage('CourseSettingsPage')
+const OldSubjectRedirect = coursePage('OldSubjectRedirect')
+const ActaPage = lazy(() => import('../features/academic/ActaPage').then((m) => ({ default: m.ActaPage })))
 const ActivitiesPage = lazy(() => import('../features/activities/ActivitiesPage').then((m) => ({ default: m.ActivitiesPage })))
 const ActivityEditorPage = lazy(() => import('../features/activities/ActivityEditorPage').then((m) => ({ default: m.ActivityEditorPage })))
 const PresentationPlayPage = lazy(() => import('../features/presentations/PresentationPlayPage').then((m) => ({ default: m.PresentationPlayPage })))
@@ -51,6 +62,7 @@ export function App() {
       <AuthProvider>
         <HashRouter>
           <UiSounds />
+          <ErrorBoundary>
           <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/" element={<HomePage />} />
@@ -60,14 +72,22 @@ export function App() {
             <Route path="/expo/:pin" element={<PresentationPlayPage />} />
             <Route path="/expo-host/:id" element={<PresentationHostPage />} />
             <Route path="/ayuda" element={<HelpPage />} />
+            <Route path="/privacidad" element={<PrivacyPage />} />
             <Route path="/diseno" element={<DesignPage />} />
             <Route path="/admin/login" element={<LoginPage />} />
             <Route path="/host/:id" element={<HostPage />} />
             <Route path="/reporte/:id/imprimir" element={<ReportPrint />} />
+            <Route path="/acta/:id" element={<ActaPage />} />
             <Route path="/admin" element={<AdminLayout />}>
-              <Route index element={<DashboardPage />} />
+              <Route index element={<CourseOverview />} />
+              <Route path="curso/estudiantes" element={<CourseStudentsPage />} />
+              <Route path="curso/asistencia" element={<CourseAttendancePage />} />
+              <Route path="curso/calificaciones" element={<CourseGradesPage />} />
+              <Route path="curso/tareas" element={<CourseWorkPage />} />
+              <Route path="curso/licencias" element={<CourseLeavesPage />} />
+              <Route path="curso/ajustes" element={<CourseSettingsPage />} />
               <Route path="asignaturas" element={<AcademicPage />} />
-              <Route path="asignaturas/:id" element={<SubjectDetailPage />} />
+              <Route path="asignaturas/:id" element={<OldSubjectRedirect />} />
               <Route path="estudiantes" element={<StudentsPage />} />
               <Route path="evaluaciones" element={<QuizzesPage />} />
               <Route path="evaluaciones/:id" element={<QuizEditorPage />} />
@@ -84,6 +104,7 @@ export function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
+          </ErrorBoundary>
         </HashRouter>
       </AuthProvider>
       </ConfirmProvider>

@@ -19,7 +19,7 @@ export interface PortalItem {
   in_progress: boolean
 }
 export type PortalResult =
-  | { ok: false; error: 'code' | 'ru' | 'ci' }
+  | { ok: false; error: 'code' | 'ru' | 'ci' | 'locked' }
   | { ok: true; step: 'ru'; subject: string; parallel: string }
   | { ok: true; step: 'ci'; subject: string; name: string }
   | { ok: true; step: 'list'; subject: string; parallel: string; code: string; student: { name: string; ru: string }; items: PortalItem[] }
@@ -66,7 +66,7 @@ export const portalUrl = (code: string) => `${location.origin}${location.pathnam
 
 /** Libreta del estudiante (solo su fila): mismos datos que la libreta del docente. */
 export type PortalGradesData = Omit<GbData, 'sessions'> & { sessions: (GbData['sessions'][number] & { show_grade: boolean })[] }
-export type PortalGrades = { ok: false; error: 'code' | 'ru' | 'ci' } | ({ ok: true } & PortalGradesData)
+export type PortalGrades = { ok: false; error: 'code' | 'ru' | 'ci' | 'locked' } | ({ ok: true } & PortalGradesData)
 export const portalGrades = (code: string, ru: string, ci: string) => rpc<PortalGrades>('portal_grades', { p_code: code, p_ru: ru, p_ci: ci || null })
 
 // ---------------------------------------------------------------- Yaguar UAP · asistencia y licencias del estudiante
@@ -77,9 +77,9 @@ export interface PortalAttendance {
   schedule: { weekday: number; starts_at: string; ends_at: string; room: string | null }[]
 }
 export const portalAttendance = (code: string, ru: string, ci: string) =>
-  rpc<PortalAttendance | { ok: false; error: 'code' | 'ru' | 'ci' }>('portal_attendance', { p_code: code, p_ru: ru, p_ci: ci || null })
+  rpc<PortalAttendance | { ok: false; error: 'code' | 'ru' | 'ci' | 'locked' }>('portal_attendance', { p_code: code, p_ru: ru, p_ci: ci || null })
 export const portalRequestLeave = (code: string, ru: string, ci: string, v: { starts: string; ends: string | null; kind: string; reason: string }) =>
-  rpc<{ ok: true; id: string } | { ok: false; error: 'code' | 'ru' | 'ci' | 'reason' | 'dates' | 'too_many' }>('portal_request_leave', {
+  rpc<{ ok: true; id: string } | { ok: false; error: 'code' | 'ru' | 'ci' | 'locked' | 'reason' | 'dates' | 'too_many' }>('portal_request_leave', {
     p_code: code,
     p_ru: ru,
     p_ci: ci || null,

@@ -4,6 +4,7 @@ import { Input } from '../../components/ui/Input'
 import { Modal } from '../../components/ui/Modal'
 import { useToast } from '../../components/ui/Toast'
 import { useSaveStudent } from '../../lib/api/academic'
+import { downloadStudentData, unlockStudentAccess } from '../../lib/api/security'
 import { EMAIL_RE } from '../../lib/text'
 import type { Student } from '../../types/db'
 
@@ -72,6 +73,33 @@ export function StudentModal({
       subtitle={!student && enrollIn ? 'Si el RU ya existe en tu directorio, se reutiliza y solo se inscribe.' : undefined}
       footer={
         <>
+          {student && (
+            <div className="mr-auto flex flex-wrap gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                title="Descarga todo lo que la plataforma guarda de este estudiante (por si lo pide)"
+                onClick={() => void downloadStudentData(student.id, student.university_code).catch((e: Error) => toast.error('No se pudo descargar', e.message))}
+              >
+                Descargar sus datos
+              </Button>
+              {student.ci && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title="Si se equivocó 5 veces con el CI, su acceso queda en pausa 15 minutos"
+                  onClick={() =>
+                    void unlockStudentAccess(student.id).then(
+                      (n) => toast.success(n ? 'Acceso desbloqueado' : 'No estaba bloqueado'),
+                      (e: Error) => toast.error('No se pudo desbloquear', e.message),
+                    )
+                  }
+                >
+                  Desbloquear acceso
+                </Button>
+              )}
+            </div>
+          )}
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>

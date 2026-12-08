@@ -17,6 +17,18 @@ async function client(role, sub = '') {
   return c
 }
 const rpc = async (c, fn, args) => (await c.query(`select public.${fn}(${args.map((_, i) => `$${i + 1}`).join(',')}) as r`, args)).rows[0].r
+
+// 0028 no deja asignar dos veces la misma actividad abierta en una asignatura: para probar varias
+// asignaciones a la vez, se usa una copia de la actividad.
+async function assign(args) {
+  try {
+    return await rpc(host, 'create_session', args)
+  } catch (e) {
+    if (e.code !== '23505') throw e
+    const copy = await rpc(host, 'duplicate_quiz', [args[0]])
+    return rpc(host, 'create_session', [copy, ...args.slice(1)])
+  }
+}
 const err = async (c, fn, args) => {
   try {
     await rpc(c, fn, args)
@@ -55,9 +67,9 @@ check(sinCi.step === 'list', 'sin CI registrado: entra solo con su RU')
 
 console.log('▶ Sus actividades')
 const soon = (h) => new Date(Date.now() + h * 3600e3).toISOString()
-const hw1 = await rpc(host, 'create_session', [quiz.id, subj.id, JSON.stringify({ mode: 'homework', max_attempts: 2, closes_at: soon(48) })])
-const hw2 = await rpc(host, 'create_session', [quiz.id, subj.id, JSON.stringify({ mode: 'homework', max_attempts: 1, opens_at: soon(24), closes_at: soon(72) })])
-const live = await rpc(host, 'create_session', [quiz.id, subj.id, JSON.stringify({ mode: 'live' })])
+const hw1 = await assign([quiz.id, subj.id, JSON.stringify({ mode: 'homework', max_attempts: 2, closes_at: soon(48) })])
+const hw2 = await assign([quiz.id, subj.id, JSON.stringify({ mode: 'homework', max_attempts: 1, opens_at: soon(24), closes_at: soon(72) })])
+const live = await assign([quiz.id, subj.id, JSON.stringify({ mode: 'live' })])
 let L = await rpc(anon, 'portal_lookup', ['DEMO023', st[0].code, '567'])
 const ids = L.items.map((x) => x.id)
 check(L.step === 'list' && ids.includes(hw1.id) && ids.includes(hw2.id), `ve todas sus tareas en un solo lugar (${L.items.length})`)

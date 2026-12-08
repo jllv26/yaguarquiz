@@ -17,6 +17,18 @@ async function client(role, sub = '') {
   return c
 }
 const rpc = async (c, fn, args) => (await c.query(`select public.${fn}(${args.map((_, i) => `$${i + 1}`).join(',')}) as r`, args)).rows[0].r
+
+// 0028 no deja asignar dos veces la misma actividad abierta en una asignatura: para probar varias
+// asignaciones a la vez, se usa una copia de la actividad.
+async function assign(args) {
+  try {
+    return await rpc(host, 'create_session', args)
+  } catch (e) {
+    if (e.code !== '23505') throw e
+    const copy = await rpc(host, 'duplicate_quiz', [args[0]])
+    return rpc(host, 'create_session', [copy, ...args.slice(1)])
+  }
+}
 const admin = new pg.Client(cfg)
 await admin.connect()
 const host = await client('authenticated', TEACHER)
@@ -30,7 +42,7 @@ const { rows: st } = await admin.query(
 
 console.log('▶ Ingreso sin CI registrado (0012)')
 await admin.query(`update public.students set ci = null where id = $1`, [st[3].id])
-const exam = await rpc(host, 'create_session', [quiz.id, subj.id, JSON.stringify({ mode: 'exam', require_ci: true })])
+const exam = await assign([quiz.id, subj.id, JSON.stringify({ mode: 'exam', require_ci: true })])
 check((await rpc(anon, 'lookup_student', [exam.pin, st[3].code])).require_ci === false, 'al buscar su RU, no se le pide CI (no tiene)')
 check((await rpc(anon, 'lookup_student', [exam.pin, st[0].code])).require_ci === true, 'a quien tiene CI sí se le pide')
 check((await rpc(anon, 'join_session', [exam.pin, st[3].code, null, null, '{}', 'pc-sin-ci'])).ok === true, 'entra solo con su RU')
@@ -44,9 +56,9 @@ await admin.query(`update public.students set email = 'a' || id::text || '@ejemp
 check((await rpc(anon, 'mail_pull', ['tok_mail', 50])).enabled === false, 'apagado: no envía nada')
 let s0 = await rpc(host, 'mail_set', [true])
 check(s0.enabled && s0.configured && s0.with_email === 2, 'se activa y cuenta estudiantes con correo')
-const hw = await rpc(host, 'create_session', [quiz.id, subj.id, JSON.stringify({ mode: 'homework', max_attempts: 2 })])
+const hw = await assign([quiz.id, subj.id, JSON.stringify({ mode: 'homework', max_attempts: 2 })])
 check((await admin.query(`select count(*)::int n from public.mail_outbox where kind = 'assignment' and ref_id = $1`, [hw.id])).rows[0].n === 2, 'al lanzar la tarea: un aviso por cada estudiante con correo')
-const ex2 = await rpc(host, 'create_session', [quiz.id, subj.id, JSON.stringify({ mode: 'exam', closes_at: new Date(Date.now() + 2 * 3600e3).toISOString() })])
+const ex2 = await assign([quiz.id, subj.id, JSON.stringify({ mode: 'exam', closes_at: new Date(Date.now() + 2 * 3600e3).toISOString() })])
 check((await admin.query(`select count(*)::int n from public.mail_outbox where ref_id = $1`, [ex2.id])).rows[0].n === 0, 'un examen no manda aviso de tarea')
 
 // el estudiante 0 hace la tarea; el 2 (sin correo) entra y deja su correo

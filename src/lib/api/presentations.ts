@@ -112,6 +112,7 @@ export const PRES_ERRORS: Record<string, string> = {
   pin: 'No hay una exposición abierta con ese PIN.',
   not_enrolled: 'Ese RU no está en la lista de esta asignatura. Revísalo o consulta al docente.',
   bad_ci: 'Los últimos 3 dígitos del CI no coinciden.',
+  locked: 'Demasiados intentos con el CI equivocado. Espera 15 minutos o pide a tu docente que te desbloquee.',
   other_device: 'Ese RU ya entró desde otro equipo. Pide al docente que lo libere.',
   token: 'Tu ingreso ya no es válido. Vuelve a entrar con el PIN.',
   closed: 'La evaluación de las exposiciones ya se cerró.',

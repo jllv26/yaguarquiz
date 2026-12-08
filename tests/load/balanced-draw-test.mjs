@@ -21,6 +21,18 @@ async function client(role, sub = '') {
   return c
 }
 const rpc = async (c, fn, args) => (await c.query(`select public.${fn}(${args.map((_, i) => `$${i + 1}`).join(',')}) as r`, args)).rows[0].r
+
+// 0028 no deja asignar dos veces la misma actividad abierta en una asignatura: para probar varias
+// asignaciones a la vez, se usa una copia de la actividad.
+async function assign(args) {
+  try {
+    return await rpc(host, 'create_session', args)
+  } catch (e) {
+    if (e.code !== '23505') throw e
+    const copy = await rpc(host, 'duplicate_quiz', [args[0]])
+    return rpc(host, 'create_session', [copy, ...args.slice(1)])
+  }
+}
 const admin = new pg.Client(cfg)
 await admin.connect()
 const host = await client('authenticated', TEACHER)
@@ -43,7 +55,7 @@ async function bank(title, rows) {
   return q.id
 }
 async function draws(quiz, settings, n = studs.length) {
-  const ses = await rpc(host, 'create_session', [quiz, subj.id, JSON.stringify({ mode: 'exam', max_attempts: 1, ...settings })])
+  const ses = await assign([quiz, subj.id, JSON.stringify({ mode: 'exam', max_attempts: 1, ...settings })])
   const out = []
   for (const [k, st] of studs.slice(0, n).entries()) {
     const j = await rpc(anon, 'join_session', [ses.pin, st.code, st.ci?.slice(-3) ?? null, null, '{}', `pc-${quiz}-${k}`])
@@ -97,7 +109,7 @@ const { rows: [rq] } = await admin.query(
   `insert into public.quizzes (teacher_id, subject_id, title, status) values ($1, $2, 'Rosco doble', 'published') returning id`, [TEACHER, subj.id])
 const W = [['A', 'Acre'], ['A', 'Amazonía'], ['B', 'Bahía'], ['B', 'Beni'], ['C', 'Cobija'], ['C', 'Castaña'], ['D', 'Dorado'], ['D', 'Delfín']]
 await rpc(host, 'save_activity', [rq.id, JSON.stringify({ type: 'rosco', tries: 1 }), JSON.stringify(W.map(([g, t]) => ({ term: t, prompt: `Pista de ${t}`, group: g })))])
-const ses = await rpc(host, 'create_session', [rq.id, subj.id, JSON.stringify({ mode: 'homework', pick_count: 4, shuffle_questions: true })])
+const ses = await assign([rq.id, subj.id, JSON.stringify({ mode: 'homework', pick_count: 4, shuffle_questions: true })])
 const letters = []
 for (const [k, st] of studs.slice(0, 4).entries()) {
   const j = await rpc(anon, 'join_session', [ses.pin, st.code, st.ci?.slice(-3) ?? null, null, '{}', `pc-rosco-${k}`])

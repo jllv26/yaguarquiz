@@ -208,3 +208,113 @@ h3,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================
+   ESTILO FORMAL — panel del docente (Yaguar UAP)
+   Se activa con la clase .formal en <html> mientras se usa el panel; así también alcanza a las
+   ventanas (modales) que se abren fuera del contenedor. Las pantallas de juego no lo usan.
+   Azul institucional, oro solo como acento, rojo vino para «reprobado», verde para «aprobado».
+   ============================================================ */
+html.formal {
+  --aq-surface: #f4f6f9;
+  --aq-surface-2: #ffffff;
+  --aq-ink: #1a2333;
+  --aq-ink-soft: #5d6778;
+  --aq-line: #e2e6ed;
+}
+html.formal.dark {
+  --aq-surface: #0e1525;
+  --aq-surface-2: #151f33;
+  --aq-ink: #e8edf6;
+  --aq-ink-soft: #9aa6bb;
+  --aq-line: rgb(255 255 255 / 0.09);
+}
+html.formal :is(h1, h2, h3, .font-display) {
+  font-family: var(--font-sans);
+  letter-spacing: -0.011em;
+}
+html.formal :is(.font-black, .font-extrabold) {
+  font-weight: 700;
+}
+html.formal .glass {
+  background: var(--aq-surface-2);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--aq-line);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+}
+html.formal .btn-3d {
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+  transform: none;
+}
+html.formal .btn-3d:hover:not(:disabled),
+html.formal .btn-3d:active:not(:disabled) {
+  transform: none;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+}
+html.formal .rounded-3xl {
+  border-radius: 0.75rem;
+}
+html.formal .rounded-2xl {
+  border-radius: 0.5rem;
+}
+html.formal .rounded-t-3xl {
+  border-top-left-radius: 0.75rem;
+  border-top-right-radius: 0.75rem;
+}
+html.formal :is(input, select, textarea).border-2 {
+  border-width: 1px;
+}
+html.formal :is(input, select).h-12 {
+  height: 2.5rem;
+  font-size: 0.875rem;
+}
+html.formal :is(input, select).h-11 {
+  height: 2.5rem;
+}
+html.formal textarea {
+  font-size: 0.875rem;
+}
+html.formal :is(input, select, textarea):focus:not(.no-ring) {
+  border-color: #1f3864;
+  box-shadow: 0 0 0 3px rgb(31 56 100 / 0.14);
+}
+html.formal.dark :is(input, select, textarea):focus:not(.no-ring) {
+  border-color: #7aa7e8;
+  box-shadow: 0 0 0 3px rgb(122 167 232 / 0.2);
+}
+html.formal :focus-visible {
+  outline: 2px solid #1f3864;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+html.formal.dark :focus-visible {
+  outline-color: #7aa7e8;
+}
+html.formal table,
+html.formal .tabular {
+  font-variant-numeric: tabular-nums;
+}
+html.formal .shadow-xl,
+html.formal .shadow-2xl {
+  box-shadow: 0 10px 30px -12px rgb(16 24 40 / 0.22);
+}
+
+/* Títulos de página sobrios (las pantallas antiguas usaban títulos grandes de juego) */
+html.formal h1:is(.text-3xl, .text-4xl) {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  color: var(--aq-ink);
+}
+@media (min-width: 640px) {
+  html.formal h1:is(.sm\:text-4xl, .sm\:text-5xl) {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
+/* Paleta de comandos y menú del panel */
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}

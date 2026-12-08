@@ -1,5 +1,6 @@
 import { forwardRef, useId, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
+import { useFormal } from '../../lib/formal'
 import { JAGUAR } from '../jaguar/assets'
 
 const base =
@@ -78,6 +79,16 @@ export function EmptyState({
   text?: string
   action?: ReactNode
 }) {
+  const formal = useFormal()
+  if (formal)
+    return (
+      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line px-6 py-10 text-center">
+        <div className="grid size-12 place-items-center rounded-full bg-[#1F3864]/8 text-[#1F3864] dark:bg-white/10 dark:text-sky-200">{icon}</div>
+        <p className="mt-1 text-base font-semibold">{title}</p>
+        {text && <p className="max-w-md text-sm text-ink-soft">{text}</p>}
+        {action && <div className="mt-2">{action}</div>}
+      </div>
+    )
   return (
     <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-line px-6 py-10 text-center">
       <div className="relative">
