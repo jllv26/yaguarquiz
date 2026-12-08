@@ -80,6 +80,17 @@ const ex = await rpc(host, 'student_data_export', [st[0].id])
 check(ex.estudiante.university_code === st[0].code && ex.notas_detalles.length >= 1 && ex.intentos_fallidos >= 0, 'exporta sus datos, notas y asistencia')
 check(!('teacher_id' in ex.estudiante), 'no incluye datos internos')
 
+console.log('▶ Funciones internas (Security Advisor)')
+const { rows: exposed } = await admin.query(
+  `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and p.proname like '\\_%'
+      and (has_function_privilege('anon', p.oid, 'execute') or (p.proname <> '_on_leave' and has_function_privilege('authenticated', p.oid, 'execute')))`)
+check(exposed.length === 0, `ninguna función interna SECURITY DEFINER se puede llamar desde la API${exposed.length ? ': ' + exposed.map((r) => r.proname).join(', ') : ''}`)
+const { rows: mutable } = await admin.query(
+  `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prokind = 'f' and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')`)
+check(mutable.length === 0, `todas las funciones tienen search_path fijo${mutable.length ? ': ' + mutable.map((r) => r.proname).join(', ') : ''}`)
+
 await Promise.all([admin.end(), host.end(), anon.end()])
 console.log(failures ? `✖ ${failures} fallas` : '✓ Seguridad: todo correcto')
 process.exit(failures ? 1 : 0)

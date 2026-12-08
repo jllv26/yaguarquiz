@@ -48,3 +48,18 @@ export async function downloadStudentData(student: string, code: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
+
+// ---------------------------------------------------------------------
+// Cierre de gestión y limpieza de privacidad (0043)
+export type CleanupCategory = 'messages' | 'submissions' | 'leaves' | 'announcements' | 'redemptions' | 'logs' | 'contacts'
+export interface ClosingOverview {
+  closed_at: string | null
+  has_plan: boolean
+  students: number
+  pending: { ungraded: number; open_details: number; unpublished: number; leaves: number; redemptions: number; messages: number }
+  cleanup: Record<CleanupCategory, number>
+  log: { at: string; categories: CleanupCategory[]; counts: Partial<Record<CleanupCategory, number>> }[]
+}
+export const closingOverview = (subject: string) => rpc<ClosingOverview>('closing_overview', { p_subject: subject })
+export const privacyCleanup = (subject: string, categories: CleanupCategory[], confirm: string) =>
+  rpc<Partial<Record<CleanupCategory, number>>>('privacy_cleanup', { p_subject: subject, p_categories: categories, p_confirm: confirm })

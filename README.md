@@ -312,6 +312,17 @@ Nota final = peso del docente × su nota + el resto × promedio de los compañer
 - **Asistencia sin internet**: si al guardar la lista no hay conexión, queda guardada en el dispositivo y se envía sola al volver
   (o con «Enviar ahora» en el aviso del panel).
 
+## Cierre de gestión y privacidad
+
+**Curso → Cierre de gestión** guía el fin del semestre en 4 pasos: 1) lo pendiente (entregas sin calificar, detalles sin finalizar o
+sin publicar, licencias, canjes y consultas sin responder), 2) acta, boletines y cierre de la libreta, 3) borrar los datos personales que
+ya no hacen falta y 4) preparar la próxima gestión (copiar estructura, exportación anónima para la tesis).
+
+La limpieza solo se habilita con la libreta cerrada y escribiendo la sigla de la asignatura. Puede borrar: consultas privadas, enlaces de
+entregas (se conserva la fecha), motivos y evidencias de licencias (se conservan fechas y estado), avisos, canjes ya decididos, registros
+técnicos y datos de contacto de quien ya no cursa otra materia abierta. **Notas, asistencia, monedas y acta se conservan siempre.** Cada
+limpieza queda registrada (qué y cuánto). Además, el registro de errores se recorta solo a 90 días y los intentos de acceso a 30.
+
 ## Sonido, temas y accesibilidad
 
 - **Sonido 100 % generado en el navegador** (Web Audio): música de sala (marimba amazónica) y de pregunta, 3‑2‑1, tic-tac

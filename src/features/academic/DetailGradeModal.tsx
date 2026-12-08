@@ -286,9 +286,13 @@ export function DetailGradeModal({ subjectId, item, detail, onClose }: { subject
                       {sub && (
                         <>
                           {' · '}
-                          <a href={sub.link} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 font-semibold text-[#1F3864] underline dark:text-sky-300">
-                            Ver entrega <ExternalLink className="size-3" />
-                          </a>{' '}
+                          {sub.link ? (
+                            <a href={sub.link} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 font-semibold text-[#1F3864] underline dark:text-sky-300">
+                              Ver entrega <ExternalLink className="size-3" />
+                            </a>
+                          ) : (
+                            <span title="El enlace se borró al cerrar la gestión">Entregó</span>
+                          )}{' '}
                           {when(sub.submitted_at)}
                           {late > 0 && <span className="font-semibold text-[#8B1A1A] dark:text-red-300"> · {late} {late === 1 ? 'día' : 'días'} de atraso</span>}
                         </>

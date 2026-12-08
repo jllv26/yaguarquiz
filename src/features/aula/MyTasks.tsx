@@ -142,9 +142,13 @@ function TaskCard({ t, state, code, ru, ci }: { t: PortalTask; state: State; cod
         <p className="flex flex-wrap items-center gap-1 rounded-xl bg-uap-blue/6 px-3 py-2 text-sm">
           <CheckCircle2 className="size-4 text-uap-green" /> Entregaste el {when(t.submission.submitted_at)}
           {late > 0 && <span className="font-semibold text-uap-red"> ({late} {late === 1 ? 'día' : 'días'} de atraso)</span>} ·{' '}
-          <a href={t.submission.link} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 font-semibold underline">
-            ver mi entrega <ExternalLink className="size-3.5" />
-          </a>
+          {t.submission.link ? (
+            <a href={t.submission.link} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 font-semibold underline">
+              ver mi entrega <ExternalLink className="size-3.5" />
+            </a>
+          ) : (
+            <span className="text-ink-soft">el enlace ya no se guarda (gestión cerrada)</span>
+          )}
         </p>
       )}
 
