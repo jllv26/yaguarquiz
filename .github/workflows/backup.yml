@@ -5,8 +5,8 @@ name: Respaldo semanal cifrado
 # sin esa contraseña el respaldo no se puede abrir. Se guarda 90 días en la pestaña Actions → Respaldo.
 #
 # Requiere dos secretos del repositorio (Settings → Secrets and variables → Actions → New repository secret):
-#   SUPABASE_DB_URL    cadena de conexión «Session pooler» de Supabase (Connect → Session pooler → URI),
-#                      con la contraseña de la base de datos puesta en lugar de [YOUR-PASSWORD]
+#   SUPABASE_DB_URL    la contraseña de la base de datos de Supabase (basta con la contraseña; también acepta
+#                      la dirección completa «Session pooler»: Connect → Direct → Session pooler → URI)
 #   BACKUP_PASSPHRASE  una frase larga que usted elija y guarde en un lugar seguro (sin ella no se recupera nada)
 #
 # Para abrir un respaldo: descargue el .zip, extraiga el .gpg y ejecute
@@ -53,24 +53,21 @@ jobs:
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          # Limpia lo que suele colarse al pegar (espacios, saltos de línea, comillas) y codifica la contraseña
-          # por si tiene símbolos como @ # / ? %. Nunca se imprime la dirección (GitHub además la oculta).
-          DB=$(python3 - <<'PY'
-          import os, re, urllib.parse
-          s = os.environ.get('DB', '').strip().strip('"').strip("'").strip()
-          s = s.replace('\r', '').replace('\n', '')
-          m = re.match(r'^(postgres(?:ql)?://[^:/@]+:)(.*)@([^@]+)$', s)
-          if m and '%' not in m.group(2):
-              s = m.group(1) + urllib.parse.quote(m.group(2), safe='') + '@' + m.group(3)
-          print(s)
-          PY
-          )
-          case "$DB" in
-            postgres://*|postgresql://*) ;;
-            *) echo "::error::SUPABASE_DB_URL debe empezar con postgresql:// (copie la URI de Supabase → Connect → Direct → Session pooler)."; exit 1 ;;
-          esac
-          case "$DB" in
-            *YOUR-*PASSWORD*) echo "::error::SUPABASE_DB_URL todavía tiene [YOUR-DATABASE-PASSWORD]: reemplácelo por la contraseña de la base de datos."; exit 1 ;;
+          # SUPABASE_DB_URL puede ser la dirección completa (postgresql://...) o SOLO la contraseña de la base de datos.
+          # Se limpian espacios, saltos de línea y comillas que se cuelan al pegar. Nunca se imprime (GitHub además la oculta).
+          RAW=$(printf '%s' "$DB" | tr -d '\r\n' | sed -e "s/^[[:space:]\"']*//" -e "s/[[:space:]\"']*$//")
+          case "$RAW" in
+            postgres://*|postgresql://*)
+              case "$RAW" in
+                *YOUR-*PASSWORD*) echo "::error::SUPABASE_DB_URL todavía tiene [YOUR-DATABASE-PASSWORD] en lugar de la contraseña."; exit 1 ;;
+              esac
+              DB=$(RAW="$RAW" python3 -c "import os,re,urllib.parse as u; s=os.environ['RAW']; m=re.match(r'^(postgres(?:ql)?://[^:/@]+:)(.*)@([^@]+)$', s); print(m.group(1)+u.quote(m.group(2),safe='')+'@'+m.group(3) if m and '%' not in m.group(2) else s)")
+              ;;
+            *)
+              # solo la contraseña: la dirección del proyecto no es secreta (Session pooler de Supabase)
+              export PGPASSWORD="$RAW"
+              DB="host=aws-0-us-west-2.pooler.supabase.com port=5432 user=postgres.ywoamnwsacphjfjokmkg dbname=postgres sslmode=require"
+              ;;
           esac
           D=$(date -u +%Y-%m-%d)
           mkdir -p "$RUNNER_TEMP/r" && cd "$RUNNER_TEMP/r"
