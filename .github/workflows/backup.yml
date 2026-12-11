@@ -53,16 +53,35 @@ jobs:
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
+          # Limpia lo que suele colarse al pegar (espacios, saltos de línea, comillas) y codifica la contraseña
+          # por si tiene símbolos como @ # / ? %. Nunca se imprime la dirección (GitHub además la oculta).
+          DB=$(python3 - <<'PY'
+          import os, re, urllib.parse
+          s = os.environ.get('DB', '').strip().strip('"').strip("'").strip()
+          s = s.replace('\r', '').replace('\n', '')
+          m = re.match(r'^(postgres(?:ql)?://[^:/@]+:)(.*)@([^@]+)$', s)
+          if m and '%' not in m.group(2):
+              s = m.group(1) + urllib.parse.quote(m.group(2), safe='') + '@' + m.group(3)
+          print(s)
+          PY
+          )
+          case "$DB" in
+            postgres://*|postgresql://*) ;;
+            *) echo "::error::SUPABASE_DB_URL debe empezar con postgresql:// (copie la URI de Supabase → Connect → Direct → Session pooler)."; exit 1 ;;
+          esac
+          case "$DB" in
+            *YOUR-*PASSWORD*) echo "::error::SUPABASE_DB_URL todavía tiene [YOUR-DATABASE-PASSWORD]: reemplácelo por la contraseña de la base de datos."; exit 1 ;;
+          esac
           D=$(date -u +%Y-%m-%d)
           mkdir -p "$RUNNER_TEMP/r" && cd "$RUNNER_TEMP/r"
           PGD=/usr/lib/postgresql/17/bin/pg_dump
           # 1) todo el esquema public (tablas, funciones y datos)
-          $PGD "$DB" --schema=public --no-owner --no-privileges --format=custom --file=public.dump
+          $PGD --dbname="$DB" --schema=public --no-owner --no-privileges --format=custom --file=public.dump
           # 2) las cuentas de acceso del docente (para poder restaurar sin volver a crearlas)
-          $PGD "$DB" --data-only --table=auth.users --table=auth.identities --no-owner --format=custom --file=auth.dump
+          $PGD --dbname="$DB" --data-only --table=auth.users --table=auth.identities --no-owner --format=custom --file=auth.dump
           # 3) un resumen legible para comprobar que el respaldo trae datos
           psql_bin=/usr/lib/postgresql/17/bin/psql
-          $psql_bin "$DB" -At -c "select 'estudiantes', count(*) from public.students union all select 'notas de detalles', count(*) from public.detail_scores union all select 'asistencia', count(*) from public.attendance_records union all select 'evaluaciones', count(*) from public.quizzes" > resumen.txt
+          $psql_bin --dbname="$DB" -At -c "select 'estudiantes', count(*) from public.students union all select 'notas de detalles', count(*) from public.detail_scores union all select 'asistencia', count(*) from public.attendance_records union all select 'evaluaciones', count(*) from public.quizzes" > resumen.txt
           cat resumen.txt
           tar czf "yaguar-uap-$D.tar.gz" public.dump auth.dump resumen.txt
           echo "$PASS" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
